@@ -127,10 +127,10 @@ private fun PkTechApp() {
                     MenuCard("📱", "ข้อมูลออฟไลน์", "ตรวจสอบข้อมูลในเครื่อง", Color(0xFF62DF57)) { page = Page.OFFLINE }
                     MenuCard("⚙", "ตั้งค่า", "ข้อมูลแอปและสิทธิ์ผู้ใช้งาน", Color(0xFFFFD447)) { page = Page.SETTINGS }
                 }
-                Page.JOBS -> JobsPage(jobs, customers, members, role)
-                Page.CUSTOMERS -> CustomersPage(customers, role)
-                Page.TEAM -> TeamPage(members, role)
-                Page.FINANCE -> FinancePage(money, role)
+                Page.JOBS -> JobsPage(context, jobs, customers, members, role)
+                Page.CUSTOMERS -> CustomersPage(context, customers, role)
+                Page.TEAM -> TeamPage(context, members, role)
+                Page.FINANCE -> FinancePage(context, money, role)
                 Page.REPORTS -> {
                     val income = money.filter { it.type == "รายรับ" }.sumOf { it.amount }
                     val expense = money.filter { it.type == "รายจ่าย" }.sumOf { it.amount }
@@ -143,10 +143,10 @@ private fun PkTechApp() {
                 }
                 Page.OFFLINE -> {
                     Text("การจัดเก็บข้อมูล", style = MaterialTheme.typography.headlineSmall)
-                    Text("หน้านี้แสดงข้อมูลที่อยู่ในหน่วยความจำของแอประหว่างเปิดใช้งาน")
+                    Text("ข้อมูลถูกบันทึกไว้ในเครื่องและโหลดกลับเมื่อเปิดแอปใหม่")
                     Text("งาน: ${jobs.size}  •  ลูกค้า: ${customers.size}  •  ทีมช่าง: ${members.size}  •  รายการเงิน: ${money.size}")
                     Text("สถานะการซิงก์: ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์")
-                    Text("หมายเหตุ: รุ่นนี้ยังไม่เก็บข้อมูลถาวรหลังปิดแอป และยังไม่ซิงก์ข้ามอุปกรณ์")
+                    Text("หมายเหตุ: ข้อมูลในเครื่องยังไม่ได้เข้ารหัส และยังไม่ซิงก์ข้ามอุปกรณ์")
                 }
                 Page.SETTINGS -> {
                     Text("ตั้งค่าแอป", style = MaterialTheme.typography.headlineSmall)
@@ -199,7 +199,7 @@ private fun SummaryCard(title: String, value: String) {
 }
 
 @Composable
-private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members: List<Member>, role: String) {
+private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, customers: List<Customer>, members: List<Member>, role: String) {
     var customer by remember { mutableStateOf("") }
     var site by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf("") }
@@ -242,7 +242,7 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
 }
 
 @Composable
-private fun CustomersPage(customers: MutableList<Customer>, role: String) {
+private fun CustomersPage(context: android.content.Context, customers: MutableList<Customer>, role: String) {
     var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }
     Text("👥 ทะเบียนลูกค้าและหน้างาน", color = Color(0xFF75E34A), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
@@ -254,7 +254,7 @@ private fun CustomersPage(customers: MutableList<Customer>, role: String) {
 }
 
 @Composable
-private fun TeamPage(members: MutableList<Member>, role: String) {
+private fun TeamPage(context: android.content.Context, members: MutableList<Member>, role: String) {
     var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var memberRole by remember { mutableStateOf("ช่างติดตั้ง") }
     Text("🛠 จัดการทีมช่าง", color = Color(0xFFB78BFF), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
@@ -267,7 +267,7 @@ private fun TeamPage(members: MutableList<Member>, role: String) {
 }
 
 @Composable
-private fun FinancePage(items: MutableList<Money>, role: String) {
+private fun FinancePage(context: android.content.Context, items: MutableList<Money>, role: String) {
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }; var type by remember { mutableStateOf("รายรับ") }
     Text("฿ รายรับ–รายจ่าย", color = Color(0xFFFFD447), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(title, { title=it }, label={Text("รายการ เช่น รับมัดจำ / ค่าอุปกรณ์")}, modifier=Modifier.fillMaxWidth())
