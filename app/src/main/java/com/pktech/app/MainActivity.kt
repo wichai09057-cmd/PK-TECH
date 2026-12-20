@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private enum class Page(val label: String) {
@@ -27,7 +28,24 @@ private data class Money(val title: String, val amount: Double, val type: String
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { PkTechApp() } }
+        setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFF38BDF8),
+                    secondary = Color(0xFF84CC16),
+                    tertiary = Color(0xFFFACC15),
+                    background = Color(0xFF071426),
+                    surface = Color(0xFF10233D),
+                    onPrimary = Color(0xFF03111F),
+                    onBackground = Color(0xFFF4F8FF),
+                    onSurface = Color(0xFFF4F8FF)
+                )
+            ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF071426)) {
+                    PkTechApp()
+                }
+            }
+        }
     }
 }
 
