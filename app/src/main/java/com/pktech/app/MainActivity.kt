@@ -1,8 +1,6 @@
 package com.pktech.app
 
 import android.os.Bundle
-import android.graphics.BitmapFactory
-import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -19,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -71,9 +68,8 @@ private fun PkTechApp() {
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
     Box(Modifier.fillMaxSize()) {
         // Use a bundled VectorDrawable background: no bitmap decoding and no network dependency.
-        val backgroundBitmap = remember { BitmapFactory.decodeByteArray(Base64.decode(PK_TECH_BACKGROUND, Base64.DEFAULT), 0, Base64.decode(PK_TECH_BACKGROUND, Base64.DEFAULT).size).asImageBitmap() }
         Image(
-            bitmap = backgroundBitmap,
+            painter = painterResource(id = R.drawable.pk_tech_bg),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
