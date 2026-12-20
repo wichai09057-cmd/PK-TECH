@@ -93,19 +93,15 @@ private fun PkTechApp() {
         ) {
             when (page) {
                 Page.HOME -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xCC062B50)),
-                        border = BorderStroke(1.5.dp, Color(0xFF36C8FF))
-                    ) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // หน้าหลักใช้รูปแบบภาพที่ 1 เป็นเมนูหลักของแอป
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xB9062345)), border = BorderStroke(1.5.dp, Color(0xFF35C8FF))) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("☀ PK TECH", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.labelLarge)
                             Text("พลังงานสะอาด เพื่ออนาคตที่ยั่งยืน", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleMedium)
-                            Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF9CEBFF), style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    Text("สิทธิ์ผู้ใช้งาน")
+                    Text("สิทธิ์ผู้ใช้งาน", color = Color.White)
                     var expanded by remember { mutableStateOf(false) }
                     Box {
                         OutlinedButton(onClick = { expanded = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text(role + "  ▾") }
@@ -115,15 +111,20 @@ private fun PkTechApp() {
                             }
                         }
                     }
-                    SummaryCard("งานทั้งหมด", jobs.size.toString())
-                    SummaryCard("ลูกค้า", customers.size.toString())
-                    SummaryCard("ทีมช่าง", members.size.toString())
                     val income = money.filter { it.type == "รายรับ" }.sumOf { it.amount }
                     val expense = money.filter { it.type == "รายจ่าย" }.sumOf { it.amount }
-                    SummaryCard("รายรับ / รายจ่าย / คงเหลือ", "${income.moneyText()} / ${expense.moneyText()} / ${(income-expense).moneyText()} บาท")
-                    Page.entries.filter { it != Page.HOME }.forEach { p ->
-                        OutlinedButton(onClick = { page = p }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.5.dp, Color(0xFF39BFFF))) { Text(p.label) }
-                    }
+                    MenuSummaryCard("📋", "งานทั้งหมด", jobs.size.toString(), Color(0xFF20BFFF))
+                    MenuSummaryCard("👥", "ลูกค้า", customers.size.toString(), Color(0xFF62DF57))
+                    MenuSummaryCard("🛠", "ทีมช่าง", members.size.toString(), Color(0xFFB78BFF))
+                    MenuSummaryCard("฿", "รายรับ / รายจ่าย / คงเหลือ", "${income.moneyText()} / ${expense.moneyText()} / ${(income-expense).moneyText()} บาท", Color(0xFFFFD447))
+                    Text("เมนูหลัก", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    MenuCard("🔧", "งานติดตั้ง", "สร้างใบงานและติดตามสถานะ", Color(0xFF20BFFF)) { page = Page.JOBS }
+                    MenuCard("👥", "ลูกค้า/หน้างาน", "จัดเก็บข้อมูลลูกค้าและสถานที่", Color(0xFF62DF57)) { page = Page.CUSTOMERS }
+                    MenuCard("🛠", "ทีมช่าง", "จัดการสมาชิกและผู้รับผิดชอบ", Color(0xFFB78BFF)) { page = Page.TEAM }
+                    MenuCard("💰", "รายรับ–รายจ่าย", "บันทึกและตรวจสอบการเงิน", Color(0xFFFFD447)) { page = Page.FINANCE }
+                    MenuCard("📊", "รายงาน", "ดูสรุปผลการดำเนินงาน", Color(0xFF20BFFF)) { page = Page.REPORTS }
+                    MenuCard("📱", "ข้อมูลออฟไลน์", "ตรวจสอบข้อมูลในเครื่อง", Color(0xFF62DF57)) { page = Page.OFFLINE }
+                    MenuCard("⚙", "ตั้งค่า", "ข้อมูลแอปและสิทธิ์ผู้ใช้งาน", Color(0xFFFFD447)) { page = Page.SETTINGS }
                 }
                 Page.JOBS -> JobsPage(jobs, customers, members, role)
                 Page.CUSTOMERS -> CustomersPage(customers, role)
@@ -155,6 +156,33 @@ private fun PkTechApp() {
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun MenuSummaryCard(icon: String, title: String, value: String, accent: Color) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xD9082B50)), border = BorderStroke(1.dp, accent)) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(icon, color = accent, style = MaterialTheme.typography.headlineMedium)
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color(0xFFEAF7FF), style = MaterialTheme.typography.titleMedium)
+                Text(value, color = Color.White, style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuCard(icon: String, title: String, subtitle: String, accent: Color, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xD9082444)), border = BorderStroke(1.5.dp, accent)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+            Text(icon, color = accent, style = MaterialTheme.typography.headlineLarge)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text(subtitle, color = Color(0xFFBBD4E8), style = MaterialTheme.typography.bodySmall)
+            }
+            Text("›", color = accent, style = MaterialTheme.typography.headlineLarge)
         }
     }
 }
