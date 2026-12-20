@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>PK TECH</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
+header{background:#087b57;padding:22px 18px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:27px}
+header p{margin:7px 0 0;color:#d5ffeb}
+main{padding:17px;max-width:650px;margin:auto}
+.card{background:#1d293a;padding:17px;border-radius:15px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#26374b;padding:15px;border-radius:12px}
+.stat strong{font-size:25px;color:#4ee0a2;display:block;margin-top:8px}
+label{display:block;margin:12px 0 6px;color:#cbd5e1}
+input,select,textarea{width:100%;padding:13px;border:1px solid #526176;border-radius:9px;background:#111c2b;color:white;font-size:16px}
+button{border:0;padding:13px;border-radius:9px;background:#08a66c;color:white;font-size:16px;font-weight:bold;cursor:pointer}
+button:active{opacity:.7}
+.full{width:100%;margin-top:13px}
+.secondary{background:#34445a}
+.item{background:#26374b;padding:13px;border-radius:10px;margin-top:10px}
+.item small{color:#aab8c9}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+nav button{flex:1;min-width:90px}
+footer{text-align:center;color:#91a0b4;padding:20px;font-size:12px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>☀ PK TECH</h1>
+<p>ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า</p>
+</header>
+
+<main>
+<div class="card">
+<label>ผู้ใช้งาน</label>
+<select id="role">
+<option>เจ้าของกิจการ</option>
+<option>หัวหน้าช่าง</option>
+<option>ช่างติดตั้ง</option>
+</select>
+</div>
+
+<nav>
+<button onclick="show('home')">หน้าหลัก</button>
+<button onclick="show('jobs')">งานติดตั้ง</button>
+<button onclick="show('money')">รายรับรายจ่าย</button>
+</nav>
+
+<section id="home">
+<h2>ภาพรวมกิจการ</h2>
+<div class="stats">
+<div class="stat">งานทั้งหมด<strong id="total">0</strong></div>
+<div class="stat">งานเสร็จแล้ว<strong id="done">0</strong></div>
+<div class="stat">งานค้าง<strong id="pending">0</strong></div>
+<div class="stat">ยอดคงเหลือ<strong id="balance">0</strong></div>
+</div>
+<div class="card" style="margin-top:15px">
+<h2>ระบบ PK TECH</h2>
+<p>☀ บริหารงานติดตั้งโซลาร์เซลล์</p>
+<p>⚡ จัดการงานระบบไฟฟ้า</p>
+<p>👷 จัดการทีมช่าง</p>
+<p>💰 บันทึกรายรับรายจ่าย</p>
+<p>📱 รองรับการบันทึกข้อมูลออฟไลน์</p>
+</div>
+</section>
+
+<section id="jobs" class="hidden">
+<div class="card">
+<h2>เพิ่มงานติดตั้ง</h2>
+<label>ชื่อลูกค้า</label>
+<input id="customer" placeholder="ชื่อลูกค้า">
+<label>เบอร์โทรศัพท์</label>
+<input id="phone" placeholder="เบอร์โทร">
+<label>สถานที่ติดตั้ง</label>
+<input id="place" placeholder="ที่อยู่หน้างาน">
+<label>รายละเอียดงาน</label>
+<textarea id="detail" placeholder="เช่น ติดตั้งโซลาร์เซลล์ 5 kW"></textarea>
+<label>ผู้รับผิดชอบ</label>
+<input id="worker" placeholder="ชื่อช่าง">
+<label>สถานะงาน</label>
+<select id="status">
+<option>รอดำเนินการ</option>
+<option>กำลังดำเนินการ</option>
+<option>เสร็จแล้ว</option>
+</select>
+<button class="full" onclick="addJob()">+ บันทึกงาน</button>
+</div>
+<h2>รายการงาน</h2>
+<div id="jobList"></div>
+</section>
+
+<section id="money" class="hidden">
+<div class="card">
+<h2>บันทึกรายรับรายจ่าย</h2>
+<label>ประเภท</label>
+<select id="kind">
+<option value="in">รายรับ</option>
+<option value="out">รายจ่าย</option>
+</select>
+<label>รายละเอียด</label>
+<input id="memo" placeholder="เช่น ค่าติดตั้ง / ค่าอุปกรณ์">
+<label>จำนวนเงิน (บาท)</label>
+<input id="amount" type="number" min="0" placeholder="0">
+<button class="full" onclick="addMoney()">บันทึกรายการ</button>
+</div>
+<div class="card">
+<h2>รายการการเงิน</h2>
+<div id="moneyList"></div>
+</div>
+</section>
+</main>
+
+<footer>PK TECH © ระบบจัดการงานช่าง</footer>
+
+<script>
+const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
+const save=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+
+function show(page){
+["home","jobs","money"].forEach(id=>{
+document.getElementById(id).classList.toggle("hidden",id!==page);
+});
+refresh();
+}
+
+function addJob(){
+let customer=document.getElementById("customer").value.trim();
+if(!customer){alert("กรุณากรอกชื่อลูกค้า");return}
+let jobs=getData("pk_jobs");
+jobs.push({
+id:Date.now(),
+customer,
+phone:document.getElementById("phone").value,
+place:document.getElementById("place").value,
+detail:document.getElementById("detail").value,
+worker:document.getElementById("worker").value,
+status:document.getElementById("status").value
+});
+save("pk_jobs",jobs);
+["customer","phone","place","detail","worker"].forEach(id=>document.getElementById(id).value="");
+refresh();
+alert("บันทึกงานเรียบร้อย");
+}
+
+function addMoney(){
+let amount=Number(document.getElementById("amount").value);
+let memo=document.getElementById("memo").value.trim();
+if(!amount||amount<=0||!memo){alert("กรุณากรอกข้อมูลให้ครบ");return}
+let list=getData("pk_money");
+list.push({id:Date.now(),kind:document.getElementById("kind").value,memo,amount});
+save("pk_money",list);
+document.getElementById("amount").value="";
+document.getElementById("memo").value="";
+refresh();
+alert("บันทึกรายการแล้ว");
+}
+
+function changeStatus(id,value){
+let jobs=getData("pk_jobs");
+let job=jobs.find(x=>x.id===id);
+if(job){job.status=value;save("pk_jobs",jobs);refresh();}
+}
+
+function refresh(){
+let jobs=getData("pk_jobs");
+let money=getData("pk_money");
+document.getElementById("total").textContent=jobs.length;
+document.getElementById("done").textContent=jobs.filter(x=>x.status==="เสร็จแล้ว").length;
+document.getElementById("pending").textContent=jobs.filter(x=>x.status!=="เสร็จแล้ว").length;
+let balance=money.reduce((s,x)=>s+(x.kind==="in"?x.amount:-x.amount),0);
+document.getElementById("balance").textContent=balance.toLocaleString()+" ฿";
+
+document.getElementById("jobList").innerHTML=jobs.map(j=>`
+<div class="item">
+<strong>${escapeHTML(j.customer)}</strong>
+<p>${escapeHTML(j.detail)}</p>
+<small>สถานที่: ${escapeHTML(j.place)} | ช่าง: ${escapeHTML(j.worker)}</small>
+<p>สถานะ: ${escapeHTML(j.status)}</p>
+<select onchange="changeStatus(${j.id},this.value)">
+<option ${j.status==="รอดำเนินการ"?"selected":""}>รอดำเนินการ</option>
+<option ${j.status==="กำลังดำเนินการ"?"selected":""}>กำลังดำเนินการ</option>
+<option ${j.status==="เสร็จแล้ว"?"selected":""}>เสร็จแล้ว</option>
+</select>
+</div>`).join("")||"<p>ยังไม่มีงานติดตั้ง</p>";
+
+document.getElementById("moneyList").innerHTML=money.map(m=>`
+<div class="item">
+<strong>${m.kind==="in"?"รายรับ":"รายจ่าย"}: ${escapeHTML(m.memo)}</strong>
+<p>${m.kind==="in"?"+":"-"}${m.amount.toLocaleString()} บาท</p>
+</div>`).join("")||"<p>ยังไม่มีรายการ</p>";
+}
+
+function escapeHTML(value){
+return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+refresh();
+</script>
+</body>
+</html>
