@@ -18,5 +18,5 @@
     <path android:fillColor="#FACC15" android:fillAlpha="0.9" android:pathData="M770,1480l120,-180 75,0 -95,150 115,0 -185,250 55,-180z"/>
     <path android:strokeColor="#38BDF8" android:strokeAlpha="0.45" android:strokeWidth="10" android:strokeLineCap="round" android:pathData="M70,520h180l55,55h150 M70,610h115l55,55h170 M910,620h90l35,35h70 M800,720h130l35,35h140"/>
     <path android:fillColor="#84CC16" android:fillAlpha="0.9" android:pathData="M0,1830l1080,-250v340H0z"/>
-    <path android:fillColor="#07162A" android:fillAlpha="0.72" android:pathData="M0,0h1080v1920H0z"/>
+    <path android:fillColor="#07162A" android:fillAlpha="0.28" android:pathData="M0,0h1080v1920H0z"/>
 </vector>
