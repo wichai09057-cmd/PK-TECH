@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,9 +37,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFF38BDF8),
-                    secondary = Color(0xFF84CC16),
-                    tertiary = Color(0xFFFACC15),
+                    primary = Color(0xFF35C8FF),
+                    secondary = Color(0xFF75E34A),
+                    tertiary = Color(0xFFFFD447),
                     background = Color(0xFF071426),
                     surface = Color(0xFF10233D),
                     onPrimary = Color(0xFF03111F),
@@ -77,10 +79,10 @@ private fun PkTechApp() {
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("☀ PK TECH  •  ${page.label}") },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xCC071B33)),
+                title = { Text("☀ PK TECH  •  ${page.label}", color = Color(0xFFF7FBFF), style = MaterialTheme.typography.titleLarge) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xE6071730)),
                 navigationIcon = {
-                    if (page != Page.HOME) TextButton(onClick = { page = Page.HOME }) { Text("กลับ") }
+                    if (page != Page.HOME) TextButton(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0757A8), contentColor = Color.White), onClick = { page = Page.HOME }) { Text("กลับ") }
                 }
             )
         }
@@ -91,11 +93,22 @@ private fun PkTechApp() {
         ) {
             when (page) {
                 Page.HOME -> {
-                    Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", style = MaterialTheme.typography.titleMedium)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xCC062B50)),
+                        border = BorderStroke(1.5.dp, Color(0xFF36C8FF))
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("พลังงานสะอาด เพื่ออนาคตที่ยั่งยืน", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleMedium)
+                            Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF9CEBFF), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
                     Text("สิทธิ์ผู้ใช้งาน")
                     var expanded by remember { mutableStateOf(false) }
                     Box {
-                        OutlinedButton(onClick = { expanded = true }) { Text(role + "  ▾") }
+                        OutlinedButton(onClick = { expanded = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text(role + "  ▾") }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
                                 DropdownMenuItem(text = { Text(it) }, onClick = { role = it; expanded = false })
@@ -109,7 +122,7 @@ private fun PkTechApp() {
                     val expense = money.filter { it.type == "รายจ่าย" }.sumOf { it.amount }
                     SummaryCard("รายรับ / รายจ่าย / คงเหลือ", "${income.moneyText()} / ${expense.moneyText()} / ${(income-expense).moneyText()} บาท")
                     Page.entries.filter { it != Page.HOME }.forEach { p ->
-                        OutlinedButton(onClick = { page = p }, modifier = Modifier.fillMaxWidth()) { Text(p.label) }
+                        OutlinedButton(onClick = { page = p }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.5.dp, Color(0xFF39BFFF))) { Text(p.label) }
                     }
                 }
                 Page.JOBS -> JobsPage(jobs, customers, members, role)
@@ -148,7 +161,7 @@ private fun PkTechApp() {
 
 @Composable
 private fun SummaryCard(title: String, value: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xB30B2B50))) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xDD092747)), border = BorderStroke(1.dp, Color(0xFF35BFFF))) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(value, style = MaterialTheme.typography.headlineSmall)
@@ -163,14 +176,14 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
     var detail by remember { mutableStateOf("") }
     var team by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("รอดำเนินการ") }
-    Text("ใบงานติดตั้ง", style = MaterialTheme.typography.headlineSmall)
+    Text("☀ ใบงานติดตั้ง", color = Color(0xFFFFD447), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(customer, { customer = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(site, { site = it }, label = { Text("สถานที่ติดตั้ง") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(detail, { detail = it }, label = { Text("รายละเอียดงาน / ขนาดระบบ") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
     OutlinedTextField(team, { team = it }, label = { Text("ทีมช่างผู้รับผิดชอบ") }, modifier = Modifier.fillMaxWidth())
     var statusMenu by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { statusMenu = true }) { Text("สถานะ: $status") }
+        OutlinedButton(onClick = { statusMenu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("สถานะ: $status") }
         DropdownMenu(statusMenu, { statusMenu = false }) {
             listOf("รอดำเนินการ", "มอบหมายแล้ว", "กำลังดำเนินงาน", "รออุปกรณ์", "เสร็จแล้ว", "ยกเลิก").forEach {
                 DropdownMenuItem(text = { Text(it) }, onClick = { status = it; statusMenu = false })
@@ -186,7 +199,7 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
     Text("รายการงาน (${jobs.size})", style = MaterialTheme.typography.titleLarge)
     if (jobs.isEmpty()) Text("ยังไม่มีใบงาน")
     jobs.forEachIndexed { index, job ->
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("${index+1}. ${job.customer}", style = MaterialTheme.typography.titleMedium)
                 Text("สถานที่: ${job.site}")
@@ -202,7 +215,7 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
 @Composable
 private fun CustomersPage(customers: MutableList<Customer>, role: String) {
     var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }
-    Text("ทะเบียนลูกค้าและหน้างาน", style = MaterialTheme.typography.headlineSmall)
+    Text("👥 ทะเบียนลูกค้าและหน้างาน", color = Color(0xFF75E34A), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(address, { address = it }, label = { Text("ที่อยู่ / พิกัดหน้างาน") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -214,11 +227,11 @@ private fun CustomersPage(customers: MutableList<Customer>, role: String) {
 @Composable
 private fun TeamPage(members: MutableList<Member>, role: String) {
     var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var memberRole by remember { mutableStateOf("ช่างติดตั้ง") }
-    Text("จัดการทีมช่าง", style = MaterialTheme.typography.headlineSmall)
+    Text("🛠 จัดการทีมช่าง", color = Color(0xFFB78BFF), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     var menu by remember { mutableStateOf(false) }
-    Box { OutlinedButton(onClick = { menu = true }) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ memberRole=it; menu=false }) } } }
+    Box { OutlinedButton(onClick = { menu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ memberRole=it; menu=false }) } } }
     Button(onClick = { if (name.isNotBlank()) { members.add(0, Member(name.trim(), memberRole, phone.trim())); name=""; phone="" } }, enabled = name.isNotBlank() && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("เพิ่มสมาชิกทีม") }
     if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่มสมาชิกได้")
     members.forEach { m -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(m.name, style=MaterialTheme.typography.titleMedium); Text(m.role); Text(m.phone) } } }
@@ -227,7 +240,7 @@ private fun TeamPage(members: MutableList<Member>, role: String) {
 @Composable
 private fun FinancePage(items: MutableList<Money>, role: String) {
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }; var type by remember { mutableStateOf("รายรับ") }
-    Text("รายรับ–รายจ่าย", style = MaterialTheme.typography.headlineSmall)
+    Text("฿ รายรับ–รายจ่าย", color = Color(0xFFFFD447), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(title, { title=it }, label={Text("รายการ เช่น รับมัดจำ / ค่าอุปกรณ์")}, modifier=Modifier.fillMaxWidth())
     OutlinedTextField(amount, { amount=it.filter { ch -> ch.isDigit() || ch == '.' } }, label={Text("จำนวนเงิน (บาท)")}, modifier=Modifier.fillMaxWidth())
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
