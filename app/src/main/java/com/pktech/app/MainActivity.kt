@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color(0xFFF4F8FF)
                 )
             ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF071426)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                     PkTechApp()
                 }
             }
