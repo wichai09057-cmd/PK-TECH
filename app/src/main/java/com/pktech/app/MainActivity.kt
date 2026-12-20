@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color(0xFFF4F8FF)
                 )
             ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Color.White) {
                     PkTechApp()
                 }
             }
@@ -82,7 +82,7 @@ private fun PkTechApp() {
         } else {
             Box(Modifier.fillMaxSize().background(Color(0xFF071426)))
         }
-        Box(Modifier.fillMaxSize().background(Color(0x9905162D)))
+        Box(Modifier.fillMaxSize().background(Color(0x5505162D)))
         Scaffold(
         containerColor = Color.Transparent,
         topBar = {
