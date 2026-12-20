@@ -26,10 +26,10 @@ private enum class Page(val label: String) {
     TEAM("ทีมช่าง"), FINANCE("รายรับ–รายจ่าย"), REPORTS("รายงาน"),
     OFFLINE("ข้อมูลออฟไลน์"), SETTINGS("ตั้งค่า")
 }
-private data class Job(val customer: String, val site: String, val detail: String, val team: String, val status: String)
-private data class Customer(val name: String, val phone: String, val address: String)
-private data class Member(val name: String, val role: String, val phone: String)
-private data class Money(val title: String, val amount: Double, val type: String)
+data class Job(val customer: String, val site: String, val detail: String, val team: String, val status: String)
+data class Customer(val name: String, val phone: String, val address: String)
+data class Member(val name: String, val role: String, val phone: String)
+data class Money(val title: String, val amount: Double, val type: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,12 +58,13 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PkTechApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var page by remember { mutableStateOf(Page.HOME) }
     var role by remember { mutableStateOf("เจ้าของกิจการ") }
-    val jobs = remember { mutableStateListOf<Job>() }
-    val customers = remember { mutableStateListOf<Customer>() }
-    val members = remember { mutableStateListOf<Member>() }
-    val money = remember { mutableStateListOf<Money>() }
+    val jobs = remember { mutableStateListOf<Job>().apply { addAll(LocalStore.loadJobs(context)) } }
+    val customers = remember { mutableStateListOf<Customer>().apply { addAll(LocalStore.loadCustomers(context)) } }
+    val members = remember { mutableStateListOf<Member>().apply { addAll(LocalStore.loadMembers(context)) } }
+    val money = remember { mutableStateListOf<Money>().apply { addAll(LocalStore.loadMoney(context)) } }
 
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
     Box(Modifier.fillMaxSize()) {
@@ -220,7 +221,7 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
     }
     Button(onClick = {
         if (customer.isNotBlank() && site.isNotBlank()) {
-            jobs.add(0, Job(customer.trim(), site.trim(), detail.trim(), team.trim(), status))
+            jobs.add(0, Job(customer.trim(), site.trim(), detail.trim(), team.trim(), status)); LocalStore.saveJobs(context, jobs)
             customer = ""; site = ""; detail = ""; team = ""; status = "รอดำเนินการ"
         }
     }, enabled = customer.isNotBlank() && site.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกใบงาน") }
@@ -234,7 +235,7 @@ private fun JobsPage(jobs: MutableList<Job>, customers: List<Customer>, members:
                 Text("รายละเอียด: ${job.detail.ifBlank { "-" }}")
                 Text("ทีมช่าง: ${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
                 Text("สถานะ: ${job.status}")
-                if (role != "ช่างติดตั้ง") TextButton(onClick = { jobs.removeAt(index) }) { Text("ลบรายการ") }
+                if (role != "ช่างติดตั้ง") TextButton(onClick = { jobs.removeAt(index); LocalStore.saveJobs(context, jobs) }) { Text("ลบรายการ") }
             }
         }
     }
@@ -247,7 +248,7 @@ private fun CustomersPage(customers: MutableList<Customer>, role: String) {
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(address, { address = it }, label = { Text("ที่อยู่ / พิกัดหน้างาน") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-    Button(onClick = { if (name.isNotBlank()) { customers.add(0, Customer(name.trim(), phone.trim(), address.trim())); name=""; phone=""; address="" } }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า") }
+    Button(onClick = { if (name.isNotBlank()) { customers.add(0, Customer(name.trim(), phone.trim(), address.trim())); LocalStore.saveCustomers(context, customers); name=""; phone=""; address="" } }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า") }
     Text("ลูกค้าทั้งหมด: ${customers.size}", style = MaterialTheme.typography.titleLarge)
     customers.forEach { c -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(c.name, style = MaterialTheme.typography.titleMedium); Text("โทร: ${c.phone.ifBlank { "-" }}"); Text("ที่อยู่: ${c.address.ifBlank { "-" }}") } } }
 }
@@ -260,7 +261,7 @@ private fun TeamPage(members: MutableList<Member>, role: String) {
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     var menu by remember { mutableStateOf(false) }
     Box { OutlinedButton(onClick = { menu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ memberRole=it; menu=false }) } } }
-    Button(onClick = { if (name.isNotBlank()) { members.add(0, Member(name.trim(), memberRole, phone.trim())); name=""; phone="" } }, enabled = name.isNotBlank() && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("เพิ่มสมาชิกทีม") }
+    Button(onClick = { if (name.isNotBlank()) { members.add(0, Member(name.trim(), memberRole, phone.trim())); LocalStore.saveMembers(context, members); name=""; phone="" } }, enabled = name.isNotBlank() && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("เพิ่มสมาชิกทีม") }
     if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่มสมาชิกได้")
     members.forEach { m -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(m.name, style=MaterialTheme.typography.titleMedium); Text(m.role); Text(m.phone) } } }
 }
@@ -275,7 +276,7 @@ private fun FinancePage(items: MutableList<Money>, role: String) {
         FilterChip(selected=type=="รายรับ", onClick={type="รายรับ"}, label={Text("รายรับ")})
         FilterChip(selected=type=="รายจ่าย", onClick={type="รายจ่าย"}, label={Text("รายจ่าย")})
     }
-    Button(onClick={ { val value=amount.toDoubleOrNull(); if(title.isNotBlank() && value!=null && value>0) { items.add(0, Money(title.trim(),value,type)); title=""; amount="" } } }, enabled=title.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0)>0 && role=="เจ้าของกิจการ", modifier=Modifier.fillMaxWidth()) { Text("บันทึกรายการ") }
+    Button(onClick={ { val value=amount.toDoubleOrNull(); if(title.isNotBlank() && value!=null && value>0) { items.add(0, Money(title.trim(),value,type)); LocalStore.saveMoney(context, items); title=""; amount="" } } }, enabled=title.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0)>0 && role=="เจ้าของกิจการ", modifier=Modifier.fillMaxWidth()) { Text("บันทึกรายการ") }
     if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่บันทึกบัญชีได้")
     items.forEach { m -> Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement=Arrangement.SpaceBetween) { Column { Text(m.title, style=MaterialTheme.typography.titleMedium); Text(m.type) }; Text("${m.amount.moneyText()} บาท") } } }
 }
