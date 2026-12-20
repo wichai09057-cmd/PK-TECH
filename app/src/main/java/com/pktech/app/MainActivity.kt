@@ -1,6 +1,7 @@
 package com.pktech.app
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -15,6 +16,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -64,8 +67,21 @@ private fun PkTechApp() {
     val money = remember { mutableStateListOf<Money>() }
 
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
+    val context = LocalContext.current
+    // Decode the bundled background safely. A bad/missing image must never crash app startup.
+    val backgroundBitmap = remember {
+        runCatching {
+            context.resources.openRawResource(R.drawable.pk_tech_bg).use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+    }
     Box(Modifier.fillMaxSize()) {
-        Image(painter = painterResource(id = R.drawable.pk_tech_bg), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (backgroundBitmap != null) {
+            Image(bitmap = backgroundBitmap, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Box(Modifier.fillMaxSize().background(Color(0xFF071426)))
+        }
         Box(Modifier.fillMaxSize().background(Color(0x9905162D)))
         Scaffold(
         containerColor = Color.Transparent,
