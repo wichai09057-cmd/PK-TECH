@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PkTechApp() {
     var page by remember { mutableStateOf(Page.HOME) }
@@ -182,7 +184,7 @@ private fun TeamPage(members: MutableList<Member>, role: String) {
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     var menu by remember { mutableStateOf(false) }
-    Box { OutlinedButton(onClick = { menu = true }) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ { memberRole=it; menu=false } }) } } }
+    Box { OutlinedButton(onClick = { menu = true }) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ memberRole=it; menu=false }) } } }
     Button(onClick = { if (name.isNotBlank()) { members.add(0, Member(name.trim(), memberRole, phone.trim())); name=""; phone="" } }, enabled = name.isNotBlank() && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("เพิ่มสมาชิกทีม") }
     if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่มสมาชิกได้")
     members.forEach { m -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(m.name, style=MaterialTheme.typography.titleMedium); Text(m.role); Text(m.phone) } } }
