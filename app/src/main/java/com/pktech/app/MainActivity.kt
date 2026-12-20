@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +15,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
 private enum class Page(val label: String) {
@@ -60,10 +64,15 @@ private fun PkTechApp() {
     val money = remember { mutableStateListOf<Money>() }
 
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
-    Scaffold(
+    Box(Modifier.fillMaxSize()) {
+        Image(painter = painterResource(id = R.drawable.pk_tech_bg), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Color(0x9905162D)))
+        Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("☀ PK TECH  •  ${page.label}") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xCC071B33)),
                 navigationIcon = {
                     if (page != Page.HOME) TextButton(onClick = { page = Page.HOME }) { Text("กลับ") }
                 }
@@ -127,12 +136,13 @@ private fun PkTechApp() {
                 }
             }
         }
+        }
     }
 }
 
 @Composable
 private fun SummaryCard(title: String, value: String) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xB30B2B50))) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(value, style = MaterialTheme.typography.headlineSmall)
