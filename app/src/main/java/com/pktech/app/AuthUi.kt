@@ -3,6 +3,9 @@ package com.pktech.app
 import android.content.Context
 import android.util.Base64
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -123,32 +126,37 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                 border = androidx.compose.foundation.BorderStroke(2.dp, cyan)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Compact branded masthead: all copy stays inside the banner on small phones.
+                    // Solar-themed banner uses the app's bundled vector artwork.
                     Box(
-                        Modifier.fillMaxWidth()
-                            .background(
-                                androidx.compose.ui.graphics.Brush.linearGradient(
-                                    listOf(Color(0xFF087FE7), Color(0xFF0644B5), Color(0xFF00194E))
-                                ),
-                                RoundedCornerShape(24.dp)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 20.dp),
+                        Modifier.fillMaxWidth().height(176.dp)
+                            .background(Color(0xFF0645A7), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.pk_tech_bg),
+                            contentDescription = "ภาพพื้นหลังพลังงานแสงอาทิตย์และแผงโซลาร์เซลล์",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.72f
+                        )
+                        Box(
+                            Modifier.fillMaxSize()
+                                .background(Color(0x99052D78), RoundedCornerShape(22.dp))
+                        )
                         Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Text("⚡", color = gold,
-                                style = MaterialTheme.typography.displayLarge)
+                            Text("⚡", color = gold, style = MaterialTheme.typography.headlineLarge)
                             Text(
                                 "PK TECH",
                                 color = Color.White,
-                                style = MaterialTheme.typography.displayMedium.copy(
+                                style = MaterialTheme.typography.displaySmall.copy(
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
                                 ),
                                 maxLines = 1
@@ -164,15 +172,15 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                                 "โซล่าเซลล์และไฟฟ้า",
                                 color = gold,
                                 style = MaterialTheme.typography.titleLarge,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
                             )
                             Text(
                                 "ให้คำปรึกษา • ติดตั้ง • ดูแลหลังการติดตั้ง",
                                 color = Color.White,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 14.sp, lineHeight = 20.sp
-                                ),
-                                textAlign = TextAlign.Center
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
                             )
                         }
                     }
@@ -180,17 +188,21 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     Text(
                         if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
                         color = Color.White,
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 23.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                         ),
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Text(
                         if (setup) "ตั้งค่าบัญชีผู้ดูแลระบบครั้งแรก"
                         else "เข้าสู่ระบบจัดการงาน PK TECH",
                         color = Color(0xFFD9F4FF),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2
                     )
 
                     OutlinedTextField(
@@ -292,7 +304,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         Text(
                             if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 18.sp,
+                                fontSize = 16.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                             ),
                             maxLines = 1,
@@ -301,7 +313,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     }
 
                     Text(
-                        if (setup) "ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"
+                        if (setup) "กรอกชื่อผู้ใช้และรหัสผ่านอย่างน้อย 8 ตัวอักษรให้ครบทั้ง 2 ช่อง"
                         else "ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
                         color = Color(0xFFD9F4FF),
                         style = MaterialTheme.typography.bodyMedium,
