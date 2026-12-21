@@ -110,7 +110,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     Box(
         Modifier.fillMaxSize().background(
             androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFF087DE0), Color(0xFF063A9A), Color(0xFF031743))
+                listOf(Color(0xFF006BFF), Color(0xFF003B9F), Color(0xFF00143F))
             )
         )
     ) {
@@ -122,8 +122,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
                 shape = RoundedCornerShape(30.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xF006286D)),
-                border = androidx.compose.foundation.BorderStroke(2.dp, cyan)
+                colors = CardDefaults.cardColors(containerColor = Color(0xF005205B)),
+                border = androidx.compose.foundation.BorderStroke(3.dp, Color(0xFF19DFFF))
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
@@ -132,7 +132,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                 ) {
                     // Solar-themed banner uses the app's bundled vector artwork.
                     Box(
-                        Modifier.fillMaxWidth().height(190.dp)
+                        Modifier.fillMaxWidth().height(205.dp)
                             .background(Color(0xFF0645A7), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -141,11 +141,11 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             contentDescription = "ภาพพื้นหลังพลังงานแสงอาทิตย์และแผงโซลาร์เซลล์",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
-                            alpha = 0.72f
+                            alpha = 1f
                         )
                         Box(
                             Modifier.fillMaxSize()
-                                .background(Color(0x55052D78), RoundedCornerShape(22.dp))
+                                .background(Color(0x18052D78), RoundedCornerShape(22.dp))
                         )
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
@@ -189,8 +189,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
                         color = Color.White,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 23.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            fontSize = 27.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
                         ),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -213,7 +213,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         leadingIcon = { Text("👤", style = MaterialTheme.typography.titleLarge) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(26.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp),
                         colors = fieldColors
                     )
                     OutlinedTextField(
@@ -292,8 +293,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         },
                         enabled = username.isNotBlank() && password.length >= 8 &&
                             (!setup || (confirm.isNotBlank() && confirm == password)),
-                        modifier = Modifier.fillMaxWidth().height(64.dp),
-                        shape = RoundedCornerShape(34.dp),
+                        modifier = Modifier.fillMaxWidth().height(76.dp),
+                        shape = RoundedCornerShape(40.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF13C92C),
                             contentColor = Color.White,
@@ -304,8 +305,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         Text(
                             if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 16.sp,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                fontSize = 21.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
                             ),
                             maxLines = 1,
                             textAlign = TextAlign.Center
