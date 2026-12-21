@@ -109,3 +109,32 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
         }
     }
 }
+
+@Composable
+fun AccountManagement(context: Context, role: String) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var accountRole by remember { mutableStateOf("ช่างติดตั้ง") }
+    var menu by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    if (role != "เจ้าของกิจการ") return
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF102B49)), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("สร้างบัญชีทีมงาน", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(username, { username = it }, label = { Text("ชื่อผู้ใช้งานใหม่") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(password, { password = it }, label = { Text("รหัสผ่าน (อย่างน้อย 8 ตัว)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            Box {
+                OutlinedButton(onClick = { menu = true }) { Text("สิทธิ์: $accountRole") }
+                DropdownMenu(menu, { menu = false }) {
+                    listOf("หัวหน้าช่าง", "ช่างติดตั้ง").forEach { r -> DropdownMenuItem(text = { Text(r) }, onClick = { accountRole = r; menu = false }) }
+                }
+            }
+            Button(onClick = {
+                val ok = AuthStore.addAccount(context, username, password, accountRole)
+                message = if (ok) "สร้างบัญชีสำเร็จ" else "สร้างไม่สำเร็จ: ตรวจชื่อผู้ใช้ซ้ำและรหัสผ่านอย่างน้อย 8 ตัว"
+                if (ok) { username = ""; password = "" }
+            }, enabled = username.isNotBlank() && password.length >= 8, modifier = Modifier.fillMaxWidth()) { Text("เพิ่มบัญชี") }
+            if (message.isNotBlank()) Text(message, color = Color(0xFF8DE7FF))
+        }
+    }
+}
