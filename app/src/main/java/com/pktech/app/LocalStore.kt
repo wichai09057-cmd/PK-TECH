@@ -91,6 +91,33 @@ internal object LocalStore {
     }
     fun loadMoney(context: Context): List<Money> = read(context, "money") { Money(it.getString("title"), it.getDouble("amount"), it.getString("type")) }
 
+    fun saveWageSettings(context: Context, settings: WageSettings) {
+        val obj = JSONObject().put("mode", settings.mode).put("standardRate", settings.standardRate)
+        val rates = JSONObject()
+        settings.employeeRates.forEach { (name, rate) -> rates.put(name, rate) }
+        obj.put("employeeRates", rates)
+        runCatching { encrypt(obj.toString()) }.getOrNull()?.let { prefs(context).edit().putString("wage_settings", it).apply() }
+    }
+    fun loadWageSettings(context: Context): WageSettings {
+        val stored = prefs(context).getString("wage_settings", null) ?: return WageSettings()
+        return runCatching {
+            val raw = if (stored.startsWith(ENCRYPTED_PREFIX)) decrypt(stored) else stored
+            val obj = JSONObject(raw)
+            val rates = obj.optJSONObject("employeeRates") ?: JSONObject()
+            val map = mutableMapOf<String, Double>()
+            rates.keys().forEach { key -> map[key] = rates.optDouble(key, 0.0) }
+            WageSettings(obj.optString("mode", "รายบุคคล"), obj.optDouble("standardRate", 0.0), map)
+        }.getOrDefault(WageSettings())
+    }
+    fun saveAttendance(context: Context, values: List<AttendanceRecord>) {
+        val array = JSONArray()
+        values.forEach { array.put(JSONObject().put("employeeName", it.employeeName).put("date", it.date).put("status", it.status).put("otHours", it.otHours).put("extra", it.extra).put("advance", it.advance).put("deduction", it.deduction)) }
+        put(context, "attendance_records", array)
+    }
+    fun loadAttendance(context: Context): List<AttendanceRecord> = read(context, "attendance_records") {
+        AttendanceRecord(it.optString("employeeName"), it.optString("date"), it.optString("status", "ทำงาน"), it.optDouble("otHours", 0.0), it.optDouble("extra", 0.0), it.optDouble("advance", 0.0), it.optDouble("deduction", 0.0))
+    }
+
     private inline fun <T> read(context: Context, key: String, decode: (JSONObject) -> T): List<T> {
         val stored = prefs(context).getString(key, null) ?: return emptyList()
         val raw = try {
