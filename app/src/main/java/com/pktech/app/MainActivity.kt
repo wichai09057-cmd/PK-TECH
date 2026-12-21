@@ -365,9 +365,20 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
     members.forEachIndexed { index, member ->
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(member.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    member.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFF75D8FF),
+                    modifier = Modifier.clickable(enabled = member.phone.isNotBlank()) {
+                        dialPhone(context, member.phone)
+                    }
+                )
                 Text("ตำแหน่ง: ${member.role}")
-                if (member.phone.isNotBlank()) TextButton(onClick = { dialPhone(context, member.phone) }) { Text("☎ โทร ${member.phone}") } else Text("โทรศัพท์: -")
+                if (member.phone.isNotBlank()) {
+                    TextButton(onClick = { dialPhone(context, member.phone) }) {
+                        Text("☎ ${member.phone}  •  แตะเพื่อโทร", color = Color(0xFF75D8FF))
+                    }
+                } else Text("โทรศัพท์: -")
                 if (member.lineId.isNotBlank()) TextButton(onClick = { openLine(context, member.lineId) }) { Text("LINE: ${member.lineId}", color = Color(0xFF75E34A)) }
                 if (canManage) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
