@@ -2,7 +2,6 @@ package com.pktech.app
 
 import android.content.Context
 import android.util.Base64
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -107,12 +104,23 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(13.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.pktech_login_brand),
-                        contentDescription = "PK TECH Solar Energy and Electrical",
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 145.dp, max = 220.dp),
-                        contentScale = ContentScale.Crop
-                    )
+                    Box(
+                        Modifier.fillMaxWidth().height(168.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(Color(0xFF003B9B), Color(0xFF006CBE), Color(0xFF06264A))
+                                ),
+                                RoundedCornerShape(18.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("☀", color = Color(0xFFFFD447), style = MaterialTheme.typography.displayLarge)
+                            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displaySmall)
+                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.titleSmall)
+                            Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     Text(
                         if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
                         color = Color.White,
