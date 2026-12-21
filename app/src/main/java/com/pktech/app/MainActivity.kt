@@ -29,7 +29,7 @@ private enum class Page(val label: String) {
     OFFLINE("ข้อมูลออฟไลน์"), SETTINGS("ตั้งค่า")
 }
 data class Job(val customer: String, val site: String, val detail: String, val team: String, val status: String)
-data class Customer(val name: String, val phone: String, val address: String, val lineId: String = "", val otherContact: String = "")
+data class Customer(val name: String, val phone: String, val address: String, val lineId: String = "", val otherContact: String = "", val mapUrl: String = "")
 data class Member(val name: String, val role: String, val phone: String, val lineId: String = "")
 data class Money(val title: String, val amount: Double, val type: String)
 
@@ -292,20 +292,23 @@ private fun CustomersPage(context: android.content.Context, customers: MutableLi
     var lineId by remember { mutableStateOf("") }
     var otherContact by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
+    var mapUrl by remember { mutableStateOf("") }
     Text("👥 ทะเบียนลูกค้าและหน้างาน", color = Color(0xFF75E34A), style = MaterialTheme.typography.headlineSmall)
-    Text("บันทึกช่องทางติดต่อเพื่อให้ทีมงานติดต่อกลับได้สะดวก", color = Color(0xFFBBD4E8))
+    Text("บันทึกที่อยู่และลิงก์พิกัด Google Maps ของบ้านลูกค้าหรือจุดติดตั้ง", color = Color(0xFFBBD4E8))
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(otherContact, { otherContact = it }, label = { Text("ช่องทางติดต่ออื่น เช่น Facebook / อีเมล") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(address, { address = it }, label = { Text("ที่อยู่ / พิกัดหน้างาน") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+    OutlinedTextField(address, { address = it }, label = { Text("ที่อยู่บ้านลูกค้า / สถานที่ติดตั้ง") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+    OutlinedTextField(mapUrl, { mapUrl = it }, label = { Text("ลิงก์พิกัด Google Maps (วางลิงก์แชร์)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+    Text("วิธีใช้: เปิด Google Maps ที่หน้างาน → แตะหมุด → แชร์ → คัดลอกลิงก์ แล้วนำมาวางในช่องพิกัด", color = Color(0xFFBBD4E8), style = MaterialTheme.typography.bodySmall)
     Button(onClick = {
         if (name.isNotBlank()) {
-            customers.add(0, Customer(name.trim(), phone.trim(), address.trim(), lineId.trim(), otherContact.trim()))
+            customers.add(0, Customer(name.trim(), phone.trim(), address.trim(), lineId.trim(), otherContact.trim(), mapUrl.trim()))
             LocalStore.saveCustomers(context, customers)
-            name = ""; phone = ""; lineId = ""; otherContact = ""; address = ""
+            name = ""; phone = ""; lineId = ""; otherContact = ""; address = ""; mapUrl = ""
         }
-    }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า") }
+    }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า / หน้างาน") }
     Text("ลูกค้าทั้งหมด: ${customers.size}", style = MaterialTheme.typography.titleLarge)
     if (customers.isEmpty()) Text("ยังไม่มีข้อมูลลูกค้า")
     customers.forEach { c ->
@@ -313,6 +316,13 @@ private fun CustomersPage(context: android.content.Context, customers: MutableLi
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(c.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Text("ที่อยู่: ${c.address.ifBlank { "-" }}", color = Color(0xFFBBD4E8))
+                if (c.mapUrl.isNotBlank() || c.address.isNotBlank()) {
+                    TextButton(onClick = {
+                        val destination = c.mapUrl.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                            ?: "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(c.address)
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(destination)))
+                    }) { Text("📍 เปิดพิกัด / นำทาง Google Maps", color = Color(0xFF75E34A)) }
+                }
                 if (c.phone.isNotBlank()) TextButton(onClick = { dialPhone(context, c.phone) }) { Text("☎ โทร ${c.phone}") }
                 if (c.lineId.isNotBlank()) TextButton(onClick = { openLine(context, c.lineId) }) { Text("LINE: ${c.lineId}", color = Color(0xFF75E34A)) }
                 if (c.otherContact.isNotBlank()) Text("ช่องทางอื่น: ${c.otherContact}")
