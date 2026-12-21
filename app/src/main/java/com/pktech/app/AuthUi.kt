@@ -303,6 +303,9 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
             Spacer(Modifier.height(10.dp))
         }
 
+    }
+}
+
 @Composable
 fun AccountManagement(context: Context, role: String) {
     var username by remember { mutableStateOf("") }
