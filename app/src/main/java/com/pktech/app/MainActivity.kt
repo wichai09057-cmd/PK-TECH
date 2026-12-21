@@ -80,8 +80,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PkTechApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var session by remember { mutableStateOf(AuthStore.current(context)) }
+    if (session == null) {
+        AuthScreen(context) { session = it }
+        return
+    }
+    val role = session!!.role
     var page by remember { mutableStateOf(Page.HOME) }
-    var role by remember { mutableStateOf("เจ้าของกิจการ") }
     val jobs = remember { mutableStateListOf<Job>().apply { addAll(LocalStore.loadJobs(context)) } }
     val customers = remember { mutableStateListOf<Customer>().apply { addAll(LocalStore.loadCustomers(context)) } }
     val members = remember { mutableStateListOf<Member>().apply { addAll(LocalStore.loadMembers(context)) } }
@@ -105,6 +110,11 @@ private fun PkTechApp() {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xE6071730)),
                 navigationIcon = {
                     if (page != Page.HOME) TextButton(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0757A8), contentColor = Color.White), onClick = { page = Page.HOME }) { Text("กลับ") }
+                },
+                actions = {
+                    TextButton(onClick = { AuthStore.logout(context); session = null }) {
+                        Text("ออกจากระบบ", color = Color(0xFFFFD447))
+                    }
                 }
             )
         }
@@ -123,16 +133,7 @@ private fun PkTechApp() {
                             Text("พลังงานสะอาด เพื่ออนาคตที่ยั่งยืน", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    Text("สิทธิ์ผู้ใช้งาน", color = Color.White)
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        OutlinedButton(onClick = { expanded = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text(role + "  ▾") }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
-                                DropdownMenuItem(text = { Text(it) }, onClick = { role = it; expanded = false })
-                            }
-                        }
-                    }
+                    Text("ผู้ใช้งาน: ${session!!.username}  •  สิทธิ์: $role", color = Color(0xFF8DE7FF))
                     val income = money.filter { it.type == "รายรับ" }.sumOf { it.amount }
                     val expense = money.filter { it.type == "รายจ่าย" }.sumOf { it.amount }
                     MenuSummaryCard("📋", "งานทั้งหมด", jobs.size.toString(), Color(0xFF20BFFF))
