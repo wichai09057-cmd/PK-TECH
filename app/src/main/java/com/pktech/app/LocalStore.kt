@@ -91,12 +91,15 @@ internal object LocalStore {
     }
     fun loadMoney(context: Context): List<Money> = read(context, "money") { Money(it.getString("title"), it.getDouble("amount"), it.getString("type")) }
 
-    fun saveWageSettings(context: Context, settings: WageSettings) {
+    fun saveWageSettings(context: Context, settings: WageSettings): Boolean {
         val obj = JSONObject().put("mode", settings.mode).put("standardRate", settings.standardRate)
         val rates = JSONObject()
         settings.employeeRates.forEach { (name, rate) -> rates.put(name, rate) }
         obj.put("employeeRates", rates)
-        runCatching { encrypt(obj.toString()) }.getOrNull()?.let { prefs(context).edit().putString("wage_settings", it).apply() }
+        return runCatching {
+            val encrypted = encrypt(obj.toString())
+            prefs(context).edit().putString("wage_settings", encrypted).commit()
+        }.getOrDefault(false)
     }
     fun loadWageSettings(context: Context): WageSettings {
         val stored = prefs(context).getString("wage_settings", null) ?: return WageSettings()
