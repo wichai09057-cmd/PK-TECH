@@ -38,6 +38,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(
+                typography = Typography().let { t ->
+                    t.copy(
+                        displayLarge = t.displayLarge.copy(fontSize = t.displayLarge.fontSize * 1.12f),
+                        displayMedium = t.displayMedium.copy(fontSize = t.displayMedium.fontSize * 1.12f),
+                        displaySmall = t.displaySmall.copy(fontSize = t.displaySmall.fontSize * 1.12f),
+                        headlineLarge = t.headlineLarge.copy(fontSize = t.headlineLarge.fontSize * 1.12f),
+                        headlineMedium = t.headlineMedium.copy(fontSize = t.headlineMedium.fontSize * 1.12f),
+                        headlineSmall = t.headlineSmall.copy(fontSize = t.headlineSmall.fontSize * 1.12f),
+                        titleLarge = t.titleLarge.copy(fontSize = t.titleLarge.fontSize * 1.12f),
+                        titleMedium = t.titleMedium.copy(fontSize = t.titleMedium.fontSize * 1.12f),
+                        titleSmall = t.titleSmall.copy(fontSize = t.titleSmall.fontSize * 1.12f),
+                        bodyLarge = t.bodyLarge.copy(fontSize = t.bodyLarge.fontSize * 1.12f),
+                        bodyMedium = t.bodyMedium.copy(fontSize = t.bodyMedium.fontSize * 1.12f),
+                        bodySmall = t.bodySmall.copy(fontSize = t.bodySmall.fontSize * 1.12f),
+                        labelLarge = t.labelLarge.copy(fontSize = t.labelLarge.fontSize * 1.12f),
+                        labelMedium = t.labelMedium.copy(fontSize = t.labelMedium.fontSize * 1.12f),
+                        labelSmall = t.labelSmall.copy(fontSize = t.labelSmall.fontSize * 1.12f)
+                    )
+                },
                 colorScheme = darkColorScheme(
                     primary = Color(0xFF35C8FF),
                     secondary = Color(0xFF75E34A),
