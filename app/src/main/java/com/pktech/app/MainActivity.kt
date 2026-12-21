@@ -331,53 +331,44 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
     val canManage = role == "เจ้าของกิจการ"
 
     Text("🛠 จัดการทีมช่าง", color = Color(0xFFB78BFF), style = MaterialTheme.typography.headlineSmall)
-    OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth())
-    Box {
-        OutlinedButton(onClick = { menu = true }, enabled = canManage, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }
-        DropdownMenu(menu, { menu = false }) {
-            listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
-                DropdownMenuItem(text = { Text(it) }, onClick = { memberRole = it; menu = false })
+
+    if (editingIndex == null) {
+        OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth())
+        Box {
+            OutlinedButton(onClick = { menu = true }, enabled = canManage, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }
+            DropdownMenu(menu, { menu = false }) {
+                listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
+                    DropdownMenuItem(text = { Text(it) }, onClick = { memberRole = it; menu = false })
+                }
             }
         }
+        Button(
+            onClick = {
+                if (name.isNotBlank() && canManage) {
+                    members.add(0, Member(name.trim(), memberRole, phone.trim(), lineId.trim()))
+                    LocalStore.saveMembers(context, members)
+                    name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"
+                }
+            },
+            enabled = canManage && name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("เพิ่มสมาชิกทีม") }
     }
-    Button(
-        onClick = {
-            if (name.isNotBlank()) {
-                val updated = Member(name.trim(), memberRole, phone.trim(), lineId.trim())
-                val index = editingIndex
-                if (index == null) members.add(0, updated) else if (index in members.indices) members[index] = updated
-                LocalStore.saveMembers(context, members)
-                name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"; editingIndex = null
-            }
-        },
-        enabled = canManage && name.isNotBlank(),
-        modifier = Modifier.fillMaxWidth()
-    ) { Text(if (editingIndex == null) "เพิ่มสมาชิกทีม" else "บันทึกการแก้ไข") }
 
-    if (editingIndex != null) {
-        TextButton(onClick = { editingIndex = null; name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง" }) { Text("ยกเลิกการแก้ไข") }
-    }
     if (!canManage) Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่ม แก้ไข หรือลบสมาชิกทีมได้")
     Text("สมาชิกทีมทั้งหมด: ${members.size}", style = MaterialTheme.typography.titleLarge)
     if (members.isEmpty()) Text("ยังไม่มีสมาชิกทีมช่าง")
+
     members.forEachIndexed { index, member ->
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    member.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF75D8FF),
-                    modifier = Modifier.clickable(enabled = member.phone.isNotBlank()) {
-                        dialPhone(context, member.phone)
-                    }
-                )
+                Text(member.name, style = MaterialTheme.typography.titleMedium, color = Color(0xFF75D8FF),
+                    modifier = Modifier.clickable(enabled = member.phone.isNotBlank()) { dialPhone(context, member.phone) })
                 Text("ตำแหน่ง: ${member.role}")
                 if (member.phone.isNotBlank()) {
-                    TextButton(onClick = { dialPhone(context, member.phone) }) {
-                        Text("☎ ${member.phone}  •  แตะเพื่อโทร", color = Color(0xFF75D8FF))
-                    }
+                    TextButton(onClick = { dialPhone(context, member.phone) }) { Text("☎ ${member.phone}  •  แตะเพื่อโทร", color = Color(0xFF75D8FF)) }
                 } else Text("โทรศัพท์: -")
                 if (member.lineId.isNotBlank()) TextButton(onClick = { openLine(context, member.lineId) }) { Text("LINE: ${member.lineId}", color = Color(0xFF75E34A)) }
                 if (canManage) {
@@ -395,6 +386,43 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
             }
         }
     }
+
+    val activeEdit = editingIndex
+    if (activeEdit != null && activeEdit in members.indices && canManage) {
+        AlertDialog(
+            onDismissRequest = { editingIndex = null },
+            title = { Text("แก้ไขข้อมูลทีมช่าง") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Box {
+                        OutlinedButton(onClick = { menu = true }) { Text("ตำแหน่ง: $memberRole") }
+                        DropdownMenu(menu, { menu = false }) {
+                            listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
+                                DropdownMenuItem(text = { Text(it) }, onClick = { memberRole = it; menu = false })
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.isNotBlank() && activeEdit in members.indices) {
+                        members[activeEdit] = Member(name.trim(), memberRole, phone.trim(), lineId.trim())
+                        LocalStore.saveMembers(context, members)
+                        editingIndex = null
+                        name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"; menu = false
+                    }
+                }, enabled = name.isNotBlank()) { Text("บันทึก") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingIndex = null; name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"; menu = false }) { Text("ยกเลิก") }
+            }
+        )
+    }
+
     val pendingDelete = deleteIndex
     if (pendingDelete != null && pendingDelete in members.indices) {
         AlertDialog(
@@ -406,7 +434,9 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
                     members.removeAt(pendingDelete)
                     LocalStore.saveMembers(context, members)
                     if (editingIndex == pendingDelete) {
-                        editingIndex = null; name = ""; phone = ""; memberRole = "ช่างติดตั้ง"
+                        editingIndex = null; name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"
+                    } else if (editingIndex != null && editingIndex!! > pendingDelete) {
+                        editingIndex = editingIndex!! - 1
                     }
                     deleteIndex = null
                 }) { Text("ยืนยันลบ", color = Color(0xFFFF8A80)) }
@@ -415,7 +445,6 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
         )
     }
 }
-
 @Composable
 private fun FinancePage(context: android.content.Context, items: MutableList<Money>, role: String) {
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }; var type by remember { mutableStateOf("รายรับ") }
