@@ -81,7 +81,7 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
                         val state = if (idx < 0) "" else records[idx].status
                         val mark = when (state) { "ทำงาน" -> "✓"; "หยุดงาน" -> "X"; else -> "–" }
                         val bg = when (state) { "ทำงาน" -> Color(0xFF176B3A); "หยุดงาน" -> Color(0xFF8B2525); else -> Color(0xFF263B52) }
-                        Surface(Modifier.width(34.dp).height(42.dp), shape = RoundedCornerShape(6.dp), color = bg, border = BorderStroke(0.5.dp, Color(0xFF66839B)), onClick = {
+                        Surface(onClick = {
                             if (canEdit) {
                                 when (state) {
                                     "ทำงาน" -> records[idx] = records[idx].copy(status = "หยุดงาน", otHours = 0.0, extra = 0.0, advance = 0.0, deduction = 0.0)
@@ -90,7 +90,7 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
                                 }
                                 persist()
                             }
-                        }) {
+                        }, modifier = Modifier.width(34.dp).height(42.dp), shape = RoundedCornerShape(6.dp), color = bg, border = BorderStroke(0.5.dp, Color(0xFF66839B))) {
                             Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(mark, color = Color.White, style = MaterialTheme.typography.labelMedium) }
                         }
                     }
