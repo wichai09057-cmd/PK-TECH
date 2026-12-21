@@ -177,7 +177,7 @@ private fun PkTechApp() {
                     Text("บทบาทปัจจุบัน: $role")
                     Text("ชื่อแอป: PK TECH")
                     Text("เวอร์ชัน: รุ่นพัฒนาทดสอบ")
-                    Text("ระบบบัญชีและสิทธิ์จริงต้องเชื่อมบริการยืนยันตัวตนก่อนใช้งานจริง")
+                    AccountManagement(context, role)
                 }
             }
         }
