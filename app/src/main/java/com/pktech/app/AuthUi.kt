@@ -212,7 +212,6 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         placeholder = { Text("กรอกชื่อผู้ใช้งาน") },
                         leadingIcon = { Text("👤", style = MaterialTheme.typography.titleLarge) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(26.dp),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp),
                         colors = fieldColors
