@@ -84,10 +84,8 @@ object AuthStore {
 @Composable
 fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var setup by remember { mutableStateOf(!AuthStore.hasOwner(context)) }
-    var showResetConfirm by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
@@ -186,7 +184,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     }
 
                     Text(
-                        if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
+                        "ยินดีต้อนรับ",
                         color = Color.White,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = 27.sp,
@@ -197,8 +195,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         softWrap = false
                     )
                     Text(
-                        if (setup) "ตั้งค่าบัญชีผู้ดูแลระบบครั้งแรก"
-                        else "เข้าสู่ระบบจัดการงาน PK TECH",
+                        "เข้าสู่ระบบจัดการงาน PK TECH",
                         color = Color(0xFFD9F4FF),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                         textAlign = TextAlign.Center,
@@ -235,21 +232,6 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         shape = RoundedCornerShape(20.dp),
                         colors = fieldColors
                     )
-                    if (setup) {
-                        OutlinedTextField(
-                            value = confirm,
-                            onValueChange = { confirm = it; error = "" },
-                            label = { Text("ยืนยันรหัสผ่าน") },
-                            placeholder = { Text("กรอกรหัสผ่านอีกครั้ง") },
-                            leadingIcon = { Text("🔐", style = MaterialTheme.typography.titleLarge) },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = fieldColors
-                        )
-                    }
-
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -277,12 +259,11 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             error = when {
                                 username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
                                 password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                                setup && password != confirm -> "รหัสผ่านไม่ตรงกัน"
                                 setup && AuthStore.createOwner(context, username, password) -> {
                                     AuthStore.current(context)?.let(onAuthenticated)
                                     ""
                                 }
-                                setup -> "สร้างบัญชีไม่สำเร็จ หรือชื่อผู้ใช้ซ้ำ"
+                                setup -> "ไม่สามารถเริ่มต้นบัญชีได้ กรุณาลองอีกครั้ง"
                                 else -> {
                                     val session = AuthStore.login(context, username, password)
                                     if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
@@ -290,8 +271,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                                 }
                             }
                         },
-                        enabled = username.isNotBlank() && password.length >= 8 &&
-                            (!setup || (confirm.isNotBlank() && confirm == password)),
+                        enabled = username.isNotBlank() && password.length >= 8,
                         modifier = Modifier.fillMaxWidth().height(76.dp),
                         shape = RoundedCornerShape(40.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -302,7 +282,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         )
                     ) {
                         Text(
-                            if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ",
+                            "เข้าสู่ระบบ",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = 21.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
@@ -313,48 +293,15 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     }
 
                     Text(
-                        if (setup) "กรอกชื่อผู้ใช้และรหัสผ่านอย่างน้อย 8 ตัวอักษรให้ครบทั้ง 2 ช่อง"
-                        else "ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
+                        "ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
                         color = Color(0xFFD9F4FF),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
-                    if (!setup) {
-                        TextButton(onClick = { showResetConfirm = true }) {
-                            Text(
-                                "ลืมบัญชี? ตั้งค่าบัญชีเจ้าของกิจการใหม่",
-                                color = Color(0xFF9BEAFF),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
         }
-
-        if (showResetConfirm) {
-            AlertDialog(
-                onDismissRequest = { showResetConfirm = false },
-                title = { Text("ตั้งค่าบัญชีเจ้าของกิจการใหม่") },
-                text = {
-                    Text("ระบบจะล้างเฉพาะบัญชีและรหัสผ่านที่บันทึกในเครื่องนี้ ข้อมูลงาน ลูกค้า ทีมช่าง และการเงินจะไม่ถูกลบ ต้องการดำเนินการต่อหรือไม่?")
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        AuthStore.resetOwnerAccess(context)
-                        username = ""; password = ""; confirm = ""; error = ""
-                        setup = true
-                        showResetConfirm = false
-                    }) { Text("ตั้งค่าใหม่") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showResetConfirm = false }) { Text("ยกเลิก") }
-                }
-            )
-        }
-    }
-}
 
 @Composable
 fun AccountManagement(context: Context, role: String) {
