@@ -119,7 +119,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
-                        Modifier.fillMaxWidth().height(185.dp)
+                        Modifier.fillMaxWidth().height(238.dp)
                             .background(
                                 androidx.compose.ui.graphics.Brush.linearGradient(
                                     listOf(Color(0xFF005BEA), Color(0xFF00348C), Color(0xFF001A55))
@@ -129,9 +129,9 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("☀", color = gold, style = MaterialTheme.typography.displayLarge)
-                            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displayLarge)
-                            Text("SOLAR ENERGY & ELECTRICAL", color = cyan, style = MaterialTheme.typography.titleMedium)
-                            Text("โซล่าเซลล์และไฟฟ้า", color = gold, style = MaterialTheme.typography.titleLarge)
+                            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displayMedium)
+                            Text("SOLAR ENERGY & ELECTRICAL", color = cyan, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                            Text("โซล่าเซลล์และไฟฟ้า", color = gold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                         }
                     }
                     Text(if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
@@ -210,12 +210,12 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             }
                         },
                         enabled = username.isNotBlank() && password.length >= 8 && (!setup || confirm.isNotBlank()),
-                        modifier = Modifier.fillMaxWidth().height(66.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(top = 2.dp),
                         shape = RoundedCornerShape(40.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF12C92B), contentColor = Color.White)
                     ) {
                         Text(if (setup) "➜  สร้างบัญชีและเข้าสู่ระบบ" else "➜  เข้าสู่ระบบ",
-                            style = MaterialTheme.typography.titleLarge)
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), maxLines = 2, textAlign = TextAlign.Center)
                     }
                     Text("ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
                         color = Color(0xFFD5EEFF), style = MaterialTheme.typography.bodyMedium)
