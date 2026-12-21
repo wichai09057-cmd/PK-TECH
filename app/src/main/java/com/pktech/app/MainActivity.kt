@@ -426,7 +426,7 @@ private fun FinancePage(context: android.content.Context, items: MutableList<Mon
         FilterChip(selected=type=="รายรับ", onClick={type="รายรับ"}, label={Text("รายรับ")})
         FilterChip(selected=type=="รายจ่าย", onClick={type="รายจ่าย"}, label={Text("รายจ่าย")})
     }
-    Button(onClick={ { val value=amount.toDoubleOrNull(); if(title.isNotBlank() && value!=null && value>0) { items.add(0, Money(title.trim(),value,type)); LocalStore.saveMoney(context, items); title=""; amount="" } } }, enabled=title.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0)>0 && role=="เจ้าของกิจการ", modifier=Modifier.fillMaxWidth()) { Text("บันทึกรายการ") }
+    Button(onClick = { val value = amount.trim().replace(",", "").toDoubleOrNull(); if (title.isNotBlank() && value != null && value > 0.0 && role == "เจ้าของกิจการ") { items.add(0, Money(title.trim(), value, type)); LocalStore.saveMoney(context, items); title = ""; amount = "" } }, enabled = title.isNotBlank() && (amount.trim().replace(",", "").toDoubleOrNull() ?: 0.0) > 0.0 && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("บันทึกรายการ") }
     if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่บันทึกบัญชีได้")
     items.forEach { m -> Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement=Arrangement.SpaceBetween) { Column { Text(m.title, style=MaterialTheme.typography.titleMedium); Text(m.type) }; Text("${m.amount.moneyText()} บาท") } } }
 }
