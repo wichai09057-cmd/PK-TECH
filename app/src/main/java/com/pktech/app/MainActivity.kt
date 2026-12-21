@@ -205,40 +205,80 @@ private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, c
     var detail by remember { mutableStateOf("") }
     var team by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("รอดำเนินการ") }
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var deleteIndex by remember { mutableStateOf<Int?>(null) }
+    var statusMenu by remember { mutableStateOf(false) }
+    var teamMenu by remember { mutableStateOf(false) }
+    val statusOptions = listOf("รอดำเนินการ", "มอบหมายแล้ว", "กำลังดำเนินงาน", "รออุปกรณ์", "เสร็จแล้ว", "ยกเลิก")
     Text("☀ ใบงานติดตั้ง", color = Color(0xFFFFD447), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(customer, { customer = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(site, { site = it }, label = { Text("สถานที่ติดตั้ง") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(detail, { detail = it }, label = { Text("รายละเอียดงาน / ขนาดระบบ") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
     OutlinedTextField(team, { team = it }, label = { Text("ทีมช่างผู้รับผิดชอบ") }, modifier = Modifier.fillMaxWidth())
-    var statusMenu by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { statusMenu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("สถานะ: $status") }
         DropdownMenu(statusMenu, { statusMenu = false }) {
-            listOf("รอดำเนินการ", "มอบหมายแล้ว", "กำลังดำเนินงาน", "รออุปกรณ์", "เสร็จแล้ว", "ยกเลิก").forEach {
-                DropdownMenuItem(text = { Text(it) }, onClick = { status = it; statusMenu = false })
-            }
+            statusOptions.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { status = option; statusMenu = false }) }
         }
     }
     Button(onClick = {
         if (customer.isNotBlank() && site.isNotBlank()) {
-            jobs.add(0, Job(customer.trim(), site.trim(), detail.trim(), team.trim(), status)); LocalStore.saveJobs(context, jobs)
+            jobs.add(0, Job(customer.trim(), site.trim(), detail.trim(), team.trim(), status))
+            LocalStore.saveJobs(context, jobs)
             customer = ""; site = ""; detail = ""; team = ""; status = "รอดำเนินการ"
         }
     }, enabled = customer.isNotBlank() && site.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกใบงาน") }
-    Text("รายการงาน (${jobs.size})", style = MaterialTheme.typography.titleLarge)
+    Text("รายการงาน (\${jobs.size})", style = MaterialTheme.typography.titleLarge)
     if (jobs.isEmpty()) Text("ยังไม่มีใบงาน")
     jobs.forEachIndexed { index, job ->
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
+        Card(Modifier.fillMaxWidth().clickable { selectedIndex = index }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, if (selectedIndex == index) Color(0xFFFFD447) else Color(0xFF258FD0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${index+1}. ${job.customer}", style = MaterialTheme.typography.titleMedium)
-                Text("สถานที่: ${job.site}")
-                Text("รายละเอียด: ${job.detail.ifBlank { "-" }}")
-                Text("ทีมช่าง: ${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
-                Text("สถานะ: ${job.status}")
-                if (role != "ช่างติดตั้ง") TextButton(onClick = { jobs.removeAt(index); LocalStore.saveJobs(context, jobs) }) { Text("ลบรายการ") }
+                Text("\${index + 1}. \${job.customer}", style = MaterialTheme.typography.titleMedium)
+                Text("สถานที่: \${job.site}")
+                Text("ทีมช่าง: \${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
+                Text("สถานะ: \${job.status}", color = if (job.status == "เสร็จแล้ว") Color(0xFF75E34A) else Color(0xFFFFD447))
+                Text("แตะเพื่อเปิดใบงานและดำเนินการ  ›", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
+    val activeIndex = selectedIndex
+    if (activeIndex != null && activeIndex in jobs.indices) {
+        val job = jobs[activeIndex]
+        AlertDialog(onDismissRequest = { selectedIndex = null }, title = { Text("ใบงาน: \${job.customer}") }, text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("สถานที่ติดตั้ง: \${job.site}")
+                Text("รายละเอียด: \${job.detail.ifBlank { "-" }}")
+                Text("ทีมช่าง: \${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
+                Text("สถานะปัจจุบัน: \${job.status}")
+                if (role != "ช่างติดตั้ง") {
+                    Box {
+                        OutlinedButton(onClick = { statusMenu = true }) { Text("เปลี่ยนสถานะ") }
+                        DropdownMenu(statusMenu, { statusMenu = false }) {
+                            statusOptions.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = {
+                                jobs[activeIndex] = job.copy(status = option); LocalStore.saveJobs(context, jobs); statusMenu = false
+                            }) }
+                        }
+                    }
+                    if (members.isNotEmpty()) Box {
+                        OutlinedButton(onClick = { teamMenu = true }) { Text("มอบหมายทีมช่าง") }
+                        DropdownMenu(teamMenu, { teamMenu = false }) {
+                            members.forEach { member -> DropdownMenuItem(text = { Text(member.name) }, onClick = {
+                                jobs[activeIndex] = job.copy(team = member.name, status = if (job.status == "รอดำเนินการ") "มอบหมายแล้ว" else job.status)
+                                LocalStore.saveJobs(context, jobs); teamMenu = false
+                            }) }
+                        }
+                    }
+                }
+                if (role != "เจ้าของกิจการ") Text("การลบใบงานทำได้โดยเจ้าของกิจการเท่านั้น")
+            }
+        }, confirmButton = { TextButton(onClick = { selectedIndex = null }) { Text("ปิด") } }, dismissButton = {
+            if (role == "เจ้าของกิจการ") TextButton(onClick = { deleteIndex = activeIndex; selectedIndex = null }) { Text("ลบใบงาน", color = Color(0xFFFF8A80)) }
+        })
+    }
+    val pendingDelete = deleteIndex
+    if (pendingDelete != null && pendingDelete in jobs.indices) AlertDialog(onDismissRequest = { deleteIndex = null }, title = { Text("ยืนยันการลบใบงาน") }, text = { Text("ต้องการลบใบงานของ \${jobs[pendingDelete].customer} หรือไม่?") }, confirmButton = {
+        TextButton(onClick = { jobs.removeAt(pendingDelete); LocalStore.saveJobs(context, jobs); deleteIndex = null }) { Text("ยืนยันลบ", color = Color(0xFFFF8A80)) }
+    }, dismissButton = { TextButton(onClick = { deleteIndex = null }) { Text("ยกเลิก") } })
 }
 
 @Composable
