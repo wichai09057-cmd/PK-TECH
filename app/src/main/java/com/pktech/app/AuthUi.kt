@@ -116,7 +116,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Card(
@@ -132,12 +132,12 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                 ) {
                     // Solar-themed banner uses the app's bundled vector artwork.
                     Box(
-                        Modifier.fillMaxWidth().height(176.dp)
+                        Modifier.fillMaxWidth().height(190.dp)
                             .background(Color(0xFF0645A7), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.pk_tech_bg),
+                            painter = painterResource(id = R.drawable.pk_tech_login_banner),
                             contentDescription = "ภาพพื้นหลังพลังงานแสงอาทิตย์และแผงโซลาร์เซลล์",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
@@ -145,7 +145,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         )
                         Box(
                             Modifier.fillMaxSize()
-                                .background(Color(0x99052D78), RoundedCornerShape(22.dp))
+                                .background(Color(0x55052D78), RoundedCornerShape(22.dp))
                         )
                         Column(
                             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
@@ -291,7 +291,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             }
                         },
                         enabled = username.isNotBlank() && password.length >= 8 &&
-                            (!setup || confirm.isNotBlank()),
+                            (!setup || (confirm.isNotBlank() && confirm == password)),
                         modifier = Modifier.fillMaxWidth().height(64.dp),
                         shape = RoundedCornerShape(34.dp),
                         colors = ButtonDefaults.buttonColors(
