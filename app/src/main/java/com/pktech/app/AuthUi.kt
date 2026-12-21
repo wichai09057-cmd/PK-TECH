@@ -75,11 +75,13 @@ object AuthStore {
         return PkSession(name, role)
     }
     fun logout(c: Context) { prefs(c).edit().remove("session_user").remove("session_role").apply() }
+    fun resetOwnerAccess(c: Context) { prefs(c).edit().clear().commit() }
 }
 
 @Composable
 fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
-    val setup = !AuthStore.hasOwner(context)
+    var setup by remember { mutableStateOf(!AuthStore.hasOwner(context)) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -130,7 +132,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(
-                        Modifier.fillMaxWidth().height(255.dp)
+                        Modifier.fillMaxWidth().heightIn(min = 255.dp).padding(vertical = 14.dp)
                             .background(
                                 androidx.compose.ui.graphics.Brush.linearGradient(
                                     listOf(Color(0xFF0089F4), Color(0xFF0348B9), Color(0xFF00184F))
@@ -151,8 +153,10 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                                 style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(7.dp))
                             Text("ให้คำปรึกษา • ติดตั้ง • ดูแลหลังการติดตั้ง",
-                                color = Color.White, style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center)
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
                         }
                     }
                     Text(if (setup) "ยินดีต้อนรับ" else "ยินดีต้อนรับ",
@@ -243,8 +247,35 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     Text("ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
                         color = Color(0xFFD9F4FF), style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center)
+                    if (!setup) {
+                        TextButton(onClick = { showResetConfirm = true }) {
+                            Text("ลืมบัญชี? ตั้งค่าบัญชีเจ้าของกิจการใหม่",
+                                color = Color(0xFF9BEAFF), textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        Text("ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร",
+                            color = Color(0xFFFFE28A), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
+        }
+        if (showResetConfirm) {
+            AlertDialog(
+                onDismissRequest = { showResetConfirm = false },
+                title = { Text("ตั้งค่าบัญชีเจ้าของกิจการใหม่") },
+                text = { Text("ระบบจะล้างเฉพาะบัญชีและรหัสผ่านที่บันทึกในเครื่องนี้ ข้อมูลงาน ลูกค้า ทีมช่าง และการเงินจะไม่ถูกลบ ต้องการดำเนินการต่อหรือไม่?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        AuthStore.resetOwnerAccess(context)
+                        username = ""; password = ""; confirm = ""; error = ""
+                        setup = true
+                        showResetConfirm = false
+                    }) { Text("ตั้งค่าใหม่") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showResetConfirm = false }) { Text("ยกเลิก") }
+                }
+            )
         }
     }
 }
