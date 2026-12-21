@@ -2,14 +2,19 @@ package com.pktech.app
 
 import android.content.Context
 import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -40,11 +45,13 @@ object AuthStore {
     fun createOwner(c: Context, username: String, password: String): Boolean {
         val p = prefs(c)
         if (hasOwner(c) || username.isBlank() || password.length < 8) return false
+        val key = username.trim().lowercase()
+        if (p.contains("user_${key}_hash")) return false
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val ok = p.edit().putString("user_${username.lowercase()}_name", username.trim())
-            .putString("user_${username.lowercase()}_role", "เจ้าของกิจการ")
-            .putString("user_${username.lowercase()}_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-            .putString("user_${username.lowercase()}_hash", hash(password, salt))
+        val ok = p.edit().putString("user_${key}_name", username.trim())
+            .putString("user_${key}_role", "เจ้าของกิจการ")
+            .putString("user_${key}_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("user_${key}_hash", hash(password, salt))
             .putBoolean("initialized", true).commit()
         if (ok) login(c, username, password)
         return ok
@@ -79,32 +86,116 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var confirm by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    Box(Modifier.fillMaxSize().background(Color(0xFF071426)).padding(22.dp), contentAlignment = Alignment.Center) {
-        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF102B49)), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("☀", color = Color(0xFFFFD447), style = MaterialTheme.typography.displayLarge)
-                Text("PK TECH", color = Color.White, style = MaterialTheme.typography.headlineLarge)
-                Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.labelLarge)
-                Text(if (setup) "สร้างบัญชีเจ้าของกิจการ" else "เข้าสู่ระบบ", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                if (setup) Text("ตั้งค่าบัญชีผู้ดูแลระบบครั้งแรก ชื่อผู้ใช้และรหัสผ่านจะเก็บไว้ในเครื่องนี้", color = Color(0xFFBBD4E8))
-                OutlinedTextField(username, { username = it }, label = { Text("ชื่อผู้ใช้งาน") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(password, { password = it }, label = { Text("รหัสผ่าน (อย่างน้อย 8 ตัว)") }, singleLine = true, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(if (visible) "ซ่อน" else "แสดง") } }, modifier = Modifier.fillMaxWidth())
-                if (setup) OutlinedTextField(confirm, { confirm = it }, label = { Text("ยืนยันรหัสผ่าน") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                if (error.isNotBlank()) Text(error, color = Color(0xFFFF8A80))
-                Button(onClick = {
-                    error = when {
-                        username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
-                        password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                        setup && password != confirm -> "รหัสผ่านไม่ตรงกัน"
-                        setup && AuthStore.createOwner(context, username, password) -> { onAuthenticated(AuthStore.current(context)!!); "" }
-                        setup -> "สร้างบัญชีไม่สำเร็จ หรือชื่อผู้ใช้ซ้ำ"
-                        else -> {
-                            val session = AuthStore.login(context, username, password)
-                            if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" else { onAuthenticated(session); "" }
-                        }
+
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF061629)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Card(
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0D2A4A)),
+                modifier = Modifier.fillMaxWidth(),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF168BD0))
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(13.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.pktech_login_brand),
+                        contentDescription = "PK TECH Solar Energy and Electrical",
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 145.dp, max = 220.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                    Text(
+                        if (setup) "สร้างบัญชีเจ้าของกิจการ" else "ยินดีต้อนรับ",
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        if (setup) "ตั้งค่าผู้ดูแลระบบครั้งแรก" else "เข้าสู่ระบบจัดการงาน PK TECH",
+                        color = Color(0xFFBBDDF5),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it; error = "" },
+                        label = { Text("ชื่อผู้ใช้งาน") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp)
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it; error = "" },
+                        label = { Text("รหัสผ่าน (อย่างน้อย 8 ตัว)") },
+                        singleLine = true,
+                        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            TextButton(onClick = { visible = !visible }) {
+                                Text(if (visible) "ซ่อน" else "แสดง", color = Color(0xFF35C8FF))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp)
+                    )
+                    if (setup) {
+                        OutlinedTextField(
+                            value = confirm,
+                            onValueChange = { confirm = it; error = "" },
+                            label = { Text("ยืนยันรหัสผ่าน") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(13.dp)
+                        )
                     }
-                }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ") }
-                Text("ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล", color = Color(0xFFBBD4E8), style = MaterialTheme.typography.bodySmall)
+                    if (error.isNotBlank()) {
+                        Text(error, color = Color(0xFFFF8A80), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Button(
+                        onClick = {
+                            error = when {
+                                username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
+                                password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                                setup && password != confirm -> "รหัสผ่านไม่ตรงกัน"
+                                setup && AuthStore.createOwner(context, username, password) -> {
+                                    AuthStore.current(context)?.let(onAuthenticated)
+                                    ""
+                                }
+                                setup -> "สร้างบัญชีไม่สำเร็จ หรือชื่อผู้ใช้ซ้ำ"
+                                else -> {
+                                    val session = AuthStore.login(context, username, password)
+                                    if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
+                                    else { onAuthenticated(session); "" }
+                                }
+                            }
+                        },
+                        enabled = username.isNotBlank() && password.length >= 8 && (!setup || confirm.isNotBlank()),
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(30.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF12B92B),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                    Text(
+                        "ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
+                        color = Color(0xFFBBD4E8),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
