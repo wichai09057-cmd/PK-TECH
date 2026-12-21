@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,25 +91,28 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
 
-    val cyan = Color(0xFF39D9FF)
-    val gold = Color(0xFFFFD52A)
-    val navy = Color(0xFF08265F)
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = cyan,
-        unfocusedBorderColor = Color(0xFFBDEEFF),
-        focusedLabelColor = Color(0xFF0879B9),
-        unfocusedLabelColor = Color(0xFF17335C),
-        focusedTextColor = navy,
-        unfocusedTextColor = navy,
-        cursorColor = Color(0xFF0076C9),
-        focusedContainerColor = Color(0xFFF7FBFF),
-        unfocusedContainerColor = Color(0xFFF7FBFF)
+    val themes = listOf(
+        listOf("น้ำเงินนีออน", 0xFF006BFF, 0xFF00143F, 0xFF05205B, 0xFF19DFFF, 0xFF39D9FF, 0xFFFFD52A, 0xFF13C92C, 0xFF08265F),
+        listOf("ทองพรีเมียม", 0xFF49300A, 0xFF160D05, 0xFF241707, 0xFFFFC84A, 0xFFFFE0A0, 0xFFFFD36A, 0xFFB97812, 0xFF38220A),
+        listOf("เขียวพลังงาน", 0xFF087A45, 0xFF032719, 0xFF063D2A, 0xFF49F0A0, 0xFF8CF5C0, 0xFFFFD65A, 0xFF13B86A, 0xFF073A27),
+        listOf("ม่วงไซเบอร์", 0xFF6030B5, 0xFF160A36, 0xFF24104D, 0xFFB98AFF, 0xFFD8B8FF, 0xFFFFD36A, 0xFF8A42E8, 0xFF28104F)
     )
+    var themeIndex by remember { mutableIntStateOf(context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).getInt("login_theme", 0).coerceIn(0, 3)) }
+    val theme = themes[themeIndex]
+    val bgTop = Color(theme[1].toLong())
+    val bgBottom = Color(theme[2].toLong())
+    val cardColor = Color(theme[3].toLong())
+    val borderColor = Color(theme[4].toLong())
+    val cyan = Color(theme[5].toLong())
+    val gold = Color(theme[6].toLong())
+    val buttonColor = Color(theme[7].toLong())
+    val navy = Color(theme[8].toLong())
+    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = cyan, unfocusedBorderColor = borderColor, focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C), focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = buttonColor, focusedContainerColor = Color(0xFFF7FBFF), unfocusedContainerColor = Color(0xFFF7FBFF))
 
     Box(
         Modifier.fillMaxSize().background(
             androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color(0xFF006BFF), Color(0xFF003B9F), Color(0xFF00143F))
+                listOf(bgTop, bgBottom, Color(0xFF001020))
             )
         )
     ) {
@@ -120,8 +124,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
                 shape = RoundedCornerShape(30.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xF005205B)),
-                border = androidx.compose.foundation.BorderStroke(3.dp, Color(0xFF19DFFF))
+                colors = CardDefaults.cardColors(containerColor = cardColor.copy(alpha = 0.96f)),
+                border = androidx.compose.foundation.BorderStroke(3.dp, borderColor)
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
@@ -183,6 +187,15 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         }
                     }
 
+                    Text("เลือกธีมหน้าล็อกอิน", color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        themes.forEachIndexed { index, item ->
+                            FilterChip(selected = themeIndex == index, onClick = {
+                                themeIndex = index
+                                context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).edit().putInt("login_theme", index).apply()
+                            }, label = { Text(item[0].toString(), maxLines = 1) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(item[4].toLong()), selectedLabelColor = Color(0xFF062044), labelColor = Color.White))
+                        }
+                    }
                     Text(
                         "ยินดีต้อนรับ",
                         color = Color.White,
@@ -275,7 +288,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         modifier = Modifier.fillMaxWidth().height(76.dp),
                         shape = RoundedCornerShape(40.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF13C92C),
+                            containerColor = buttonColor,
                             contentColor = Color.White,
                             disabledContainerColor = Color(0xFF31588E),
                             disabledContentColor = Color(0xFFB7CBE5)
