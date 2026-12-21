@@ -23,6 +23,7 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
     val records = remember { mutableStateListOf<AttendanceRecord>().apply { addAll(LocalStore.loadAttendance(context)) } }
     var monthText by remember { mutableStateOf(YearMonth.now().toString()) }
     var expanded by remember { mutableStateOf(false) }
+    var saveMessage by remember { mutableStateOf("") }
     var standardText by remember(settings.standardRate) { mutableStateOf(settings.standardRate.toString().removeSuffix(".0")) }
     val month = runCatching { YearMonth.parse(monthText) }.getOrNull() ?: YearMonth.now()
     val days = month.lengthOfMonth()
@@ -37,7 +38,10 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
         DropdownMenu(expanded, { expanded = false }) {
             listOf("รายบุคคล", "เท่ากันทุกคน").forEach { option ->
                 DropdownMenuItem(text = { Text(option) }, onClick = {
-                    settings = settings.copy(mode = option); LocalStore.saveWageSettings(context, settings); expanded = false
+                    val updated = settings.copy(mode = option)
+                    settings = updated
+                    saveMessage = if (LocalStore.saveWageSettings(context, updated)) "บันทึกรูปแบบค่าแรงแล้ว" else "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง"
+                    expanded = false
                 })
             }
         }
@@ -45,8 +49,16 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
     if (settings.mode == "เท่ากันทุกคน") {
         OutlinedTextField(standardText, { standardText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("ค่าแรงต่อวัน (บาท)") }, modifier = Modifier.fillMaxWidth(), enabled = canEdit)
         Button(onClick = {
-            settings = settings.copy(standardRate = standardText.toDoubleOrNull() ?: 0.0)
-            LocalStore.saveWageSettings(context, settings)
+            val value = standardText.toDoubleOrNull()
+            if (value == null || value < 0.0) {
+                saveMessage = "กรุณากรอกค่าแรงเป็นตัวเลขที่ถูกต้อง"
+            } else {
+                val updated = settings.copy(standardRate = value)
+                saveMessage = if (LocalStore.saveWageSettings(context, updated)) {
+                    settings = updated
+                    "บันทึกค่าแรงแล้ว"
+                } else "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง"
+            }
         }, enabled = canEdit) { Text("บันทึกค่าแรง") }
     } else {
         members.forEach { member ->
@@ -55,11 +67,22 @@ fun PayrollPage(context: Context, members: List<Member>, role: String) {
                 Text(member.name, modifier = Modifier.weight(1f))
                 OutlinedTextField(rateText, { rateText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("บาท/วัน") }, modifier = Modifier.weight(1f), enabled = canEdit, singleLine = true)
                 Button(onClick = {
-                    settings = settings.copy(employeeRates = settings.employeeRates + (member.name to (rateText.toDoubleOrNull() ?: 0.0)))
-                    LocalStore.saveWageSettings(context, settings)
+                    val value = rateText.toDoubleOrNull()
+                    if (value == null || value < 0.0) {
+                        saveMessage = "กรุณากรอกค่าแรงของ ${member.name} เป็นตัวเลขที่ถูกต้อง"
+                    } else {
+                        val updated = settings.copy(employeeRates = settings.employeeRates + (member.name to value))
+                        saveMessage = if (LocalStore.saveWageSettings(context, updated)) {
+                            settings = updated
+                            "บันทึกค่าแรง ${member.name} แล้ว"
+                        } else "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง"
+                    }
                 }, enabled = canEdit) { Text("บันทึก") }
             }
         }
+    }
+    if (saveMessage.isNotBlank()) {
+        Text(saveMessage, color = if (saveMessage.startsWith("บันทึก")) Color(0xFF75E34A) else Color(0xFFFF7777))
     }
     Divider(color = Color(0xFF258FD0))
     Text("ตารางประจำเดือน ${month.monthValue}/${month.year}", style = MaterialTheme.typography.titleLarge)
