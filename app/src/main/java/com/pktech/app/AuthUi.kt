@@ -94,8 +94,8 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     val themes = listOf(
         listOf("น้ำเงินนีออน", 0xFF006BFF, 0xFF00143F, 0xFF05205B, 0xFF19DFFF, 0xFF39D9FF, 0xFFFFD52A, 0xFF13C92C, 0xFF08265F),
         listOf("ทองพรีเมียม", 0xFF49300A, 0xFF160D05, 0xFF241707, 0xFFFFC84A, 0xFFFFE0A0, 0xFFFFD36A, 0xFFB97812, 0xFF38220A),
-        listOf("เขียวพลังงาน", 0xFF087A45, 0xFF032719, 0xFF063D2A, 0xFF49F0A0, 0xFF8CF5C0, 0xFFFFD65A, 0xFF13B86A, 0xFF073A27),
-        listOf("ม่วงไซเบอร์", 0xFF6030B5, 0xFF160A36, 0xFF24104D, 0xFFB98AFF, 0xFFD8B8FF, 0xFFFFD36A, 0xFF8A42E8, 0xFF28104F)
+        listOf("เงินไฮเทค", 0xFF31516F, 0xFF081725, 0xFF142C43, 0xFFB8D8F2, 0xFFE5F4FF, 0xFFFFD36A, 0xFF2679B9, 0xFF18334B),
+        listOf("เขียวทองโซลาร์", 0xFF087A45, 0xFF032719, 0xFF063D2A, 0xFFFFD15C, 0xFF8CF5C0, 0xFFFFE17A, 0xFF13B86A, 0xFF073A27)
     )
     var themeIndex by remember { mutableIntStateOf(context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).getInt("login_theme", 0).coerceIn(0, 3)) }
     val theme = themes[themeIndex]
@@ -107,6 +107,11 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     val gold = Color(theme[6].toLong())
     val buttonColor = Color(theme[7].toLong())
     val navy = Color(theme[8].toLong())
+    val cardRadius = when (themeIndex) { 1 -> 22.dp; 2 -> 16.dp; 3 -> 30.dp; else -> 30.dp }
+    val fieldRadius = when (themeIndex) { 1 -> 16.dp; 2 -> 12.dp; 3 -> 26.dp; else -> 26.dp }
+    val buttonRadius = when (themeIndex) { 1 -> 18.dp; 2 -> 14.dp; 3 -> 38.dp; else -> 40.dp }
+    val borderWidth = if (themeIndex == 3) 4.dp else 3.dp
+    val bannerHeight = if (themeIndex == 2) 190.dp else 205.dp
     val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = cyan, unfocusedBorderColor = borderColor, focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C), focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = buttonColor, focusedContainerColor = Color(0xFFF7FBFF), unfocusedContainerColor = Color(0xFFF7FBFF))
 
     Box(
@@ -123,9 +128,9 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedCornerShape(cardRadius),
                 colors = CardDefaults.cardColors(containerColor = cardColor.copy(alpha = 0.96f)),
-                border = androidx.compose.foundation.BorderStroke(3.dp, borderColor)
+                border = androidx.compose.foundation.BorderStroke(borderWidth, borderColor)
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
@@ -134,7 +139,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                 ) {
                     // Solar-themed banner uses the app's bundled vector artwork.
                     Box(
-                        Modifier.fillMaxWidth().height(205.dp)
+                        Modifier.fillMaxWidth().height(bannerHeight)
                             .background(Color(0xFF0645A7), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -222,7 +227,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         placeholder = { Text("กรอกชื่อผู้ใช้งาน") },
                         leadingIcon = { Text("👤", style = MaterialTheme.typography.titleLarge) },
                         singleLine = true,
-                        shape = RoundedCornerShape(26.dp),
+                        shape = RoundedCornerShape(fieldRadius),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp),
                         colors = fieldColors
                     )
@@ -242,7 +247,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(fieldRadius),
                         colors = fieldColors
                     )
                     Row(
@@ -286,7 +291,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         },
                         enabled = username.isNotBlank() && password.length >= 8,
                         modifier = Modifier.fillMaxWidth().height(76.dp),
-                        shape = RoundedCornerShape(40.dp),
+                        shape = RoundedCornerShape(buttonRadius),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = buttonColor,
                             contentColor = Color.White,
