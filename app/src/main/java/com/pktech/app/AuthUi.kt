@@ -99,14 +99,14 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     )
     var themeIndex by remember { mutableIntStateOf(context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).getInt("login_theme", 0).coerceIn(0, 3)) }
     val theme = themes[themeIndex]
-    val bgTop = Color(theme[1].toLong())
-    val bgBottom = Color(theme[2].toLong())
-    val cardColor = Color(theme[3].toLong())
-    val borderColor = Color(theme[4].toLong())
-    val cyan = Color(theme[5].toLong())
-    val gold = Color(theme[6].toLong())
-    val buttonColor = Color(theme[7].toLong())
-    val navy = Color(theme[8].toLong())
+    val bgTop = Color(theme[1] as Long)
+    val bgBottom = Color(theme[2] as Long)
+    val cardColor = Color(theme[3] as Long)
+    val borderColor = Color(theme[4] as Long)
+    val cyan = Color(theme[5] as Long)
+    val gold = Color(theme[6] as Long)
+    val buttonColor = Color(theme[7] as Long)
+    val navy = Color(theme[8] as Long)
     val cardRadius = when (themeIndex) { 1 -> 22.dp; 2 -> 16.dp; 3 -> 30.dp; else -> 30.dp }
     val fieldRadius = when (themeIndex) { 1 -> 16.dp; 2 -> 12.dp; 3 -> 26.dp; else -> 26.dp }
     val buttonRadius = when (themeIndex) { 1 -> 18.dp; 2 -> 14.dp; 3 -> 38.dp; else -> 40.dp }
@@ -198,7 +198,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             FilterChip(selected = themeIndex == index, onClick = {
                                 themeIndex = index
                                 context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).edit().putInt("login_theme", index).apply()
-                            }, label = { Text(item[0].toString(), maxLines = 1) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(item[4].toLong()), selectedLabelColor = Color(0xFF062044), labelColor = Color.White))
+                            }, label = { Text(item[0].toString(), maxLines = 1) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(item[4] as Long), selectedLabelColor = Color(0xFF062044), labelColor = Color.White))
                         }
                     }
                     Text(
