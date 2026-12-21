@@ -255,15 +255,84 @@ private fun CustomersPage(context: android.content.Context, customers: MutableLi
 
 @Composable
 private fun TeamPage(context: android.content.Context, members: MutableList<Member>, role: String) {
-    var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var memberRole by remember { mutableStateOf("ช่างติดตั้ง") }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var memberRole by remember { mutableStateOf("ช่างติดตั้ง") }
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var deleteIndex by remember { mutableStateOf<Int?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    val canManage = role == "เจ้าของกิจการ"
+
     Text("🛠 จัดการทีมช่าง", color = Color(0xFFB78BFF), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
-    var menu by remember { mutableStateOf(false) }
-    Box { OutlinedButton(onClick = { menu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }; DropdownMenu(menu, { menu=false }) { listOf("เจ้าของกิจการ","หัวหน้าช่าง","ช่างติดตั้ง").forEach { DropdownMenuItem(text={Text(it)}, onClick={ memberRole=it; menu=false }) } } }
-    Button(onClick = { if (name.isNotBlank()) { members.add(0, Member(name.trim(), memberRole, phone.trim())); LocalStore.saveMembers(context, members); name=""; phone="" } }, enabled = name.isNotBlank() && role == "เจ้าของกิจการ", modifier = Modifier.fillMaxWidth()) { Text("เพิ่มสมาชิกทีม") }
-    if (role != "เจ้าของกิจการ") Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่มสมาชิกได้")
-    members.forEach { m -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(m.name, style=MaterialTheme.typography.titleMedium); Text(m.role); Text(m.phone) } } }
+    Box {
+        OutlinedButton(onClick = { menu = true }, enabled = canManage, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }
+        DropdownMenu(menu, { menu = false }) {
+            listOf("เจ้าของกิจการ", "หัวหน้าช่าง", "ช่างติดตั้ง").forEach {
+                DropdownMenuItem(text = { Text(it) }, onClick = { memberRole = it; menu = false })
+            }
+        }
+    }
+    Button(
+        onClick = {
+            if (name.isNotBlank()) {
+                val updated = Member(name.trim(), memberRole, phone.trim())
+                val index = editingIndex
+                if (index == null) members.add(0, updated) else if (index in members.indices) members[index] = updated
+                LocalStore.saveMembers(context, members)
+                name = ""; phone = ""; memberRole = "ช่างติดตั้ง"; editingIndex = null
+            }
+        },
+        enabled = canManage && name.isNotBlank(),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (editingIndex == null) "เพิ่มสมาชิกทีม" else "บันทึกการแก้ไข") }
+
+    if (editingIndex != null) {
+        TextButton(onClick = { editingIndex = null; name = ""; phone = ""; memberRole = "ช่างติดตั้ง" }) { Text("ยกเลิกการแก้ไข") }
+    }
+    if (!canManage) Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่ม แก้ไข หรือลบสมาชิกทีมได้")
+    Text("สมาชิกทีมทั้งหมด: ${members.size}", style = MaterialTheme.typography.titleLarge)
+    if (members.isEmpty()) Text("ยังไม่มีสมาชิกทีมช่าง")
+    members.forEachIndexed { index, member ->
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(member.name, style = MaterialTheme.typography.titleMedium)
+                Text("ตำแหน่ง: ${member.role}")
+                Text("โทรศัพท์: ${member.phone.ifBlank { "-" }}")
+                if (canManage) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            editingIndex = index
+                            name = member.name
+                            phone = member.phone
+                            memberRole = member.role
+                        }) { Text("แก้ไข") }
+                        OutlinedButton(onClick = { deleteIndex = index }) { Text("ลบ", color = Color(0xFFFF8A80)) }
+                    }
+                }
+            }
+        }
+    }
+    val pendingDelete = deleteIndex
+    if (pendingDelete != null && pendingDelete in members.indices) {
+        AlertDialog(
+            onDismissRequest = { deleteIndex = null },
+            title = { Text("ยืนยันการลบสมาชิก") },
+            text = { Text("ต้องการลบ ${members[pendingDelete].name} ออกจากทีมช่างหรือไม่?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    members.removeAt(pendingDelete)
+                    LocalStore.saveMembers(context, members)
+                    if (editingIndex == pendingDelete) {
+                        editingIndex = null; name = ""; phone = ""; memberRole = "ช่างติดตั้ง"
+                    }
+                    deleteIndex = null
+                }) { Text("ยืนยันลบ", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteIndex = null }) { Text("ยกเลิก") } }
+        )
+    }
 }
 
 @Composable
