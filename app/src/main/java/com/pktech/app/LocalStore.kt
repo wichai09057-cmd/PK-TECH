@@ -72,17 +72,17 @@ internal object LocalStore {
 
     fun saveCustomers(context: Context, values: List<Customer>) {
         val array = JSONArray()
-        values.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone).put("address", it.address)) }
+        values.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone).put("address", it.address).put("lineId", it.lineId).put("otherContact", it.otherContact)) }
         put(context, "customers", array)
     }
-    fun loadCustomers(context: Context): List<Customer> = read(context, "customers") { Customer(it.getString("name"), it.getString("phone"), it.getString("address")) }
+    fun loadCustomers(context: Context): List<Customer> = read(context, "customers") { Customer(it.optString("name"), it.optString("phone"), it.optString("address"), it.optString("lineId"), it.optString("otherContact")) }
 
     fun saveMembers(context: Context, values: List<Member>) {
         val array = JSONArray()
-        values.forEach { array.put(JSONObject().put("name", it.name).put("role", it.role).put("phone", it.phone)) }
+        values.forEach { array.put(JSONObject().put("name", it.name).put("role", it.role).put("phone", it.phone).put("lineId", it.lineId)) }
         put(context, "members", array)
     }
-    fun loadMembers(context: Context): List<Member> = read(context, "members") { Member(it.getString("name"), it.getString("role"), it.getString("phone")) }
+    fun loadMembers(context: Context): List<Member> = read(context, "members") { Member(it.optString("name"), it.optString("role"), it.optString("phone"), it.optString("lineId")) }
 
     fun saveMoney(context: Context, values: List<Money>) {
         val array = JSONArray()
