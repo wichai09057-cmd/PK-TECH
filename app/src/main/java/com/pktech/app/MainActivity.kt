@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 private enum class Page(val label: String) {
     HOME("ภาพรวม"), JOBS("งานติดตั้ง"), CUSTOMERS("ลูกค้า/หน้างาน"),
-    TEAM("ทีมช่าง"), FINANCE("รายรับ–รายจ่าย"), REPORTS("รายงาน"),
+    TEAM("ทีมช่าง"), PAYROLL("เงินรายวันพนักงาน"), FINANCE("รายรับ–รายจ่าย"), REPORTS("รายงาน"),
     OFFLINE("ข้อมูลออฟไลน์"), SETTINGS("ตั้งค่า")
 }
 data class Job(val customer: String, val site: String, val detail: String, val team: String, val status: String)
@@ -124,6 +124,7 @@ private fun PkTechApp() {
                     MenuCard("🔧", "งานติดตั้ง", "สร้างใบงานและติดตามสถานะ", Color(0xFF20BFFF)) { page = Page.JOBS }
                     MenuCard("👥", "ลูกค้า/หน้างาน", "จัดเก็บข้อมูลลูกค้าและสถานที่", Color(0xFF62DF57)) { page = Page.CUSTOMERS }
                     MenuCard("🛠", "ทีมช่าง", "จัดการสมาชิกและผู้รับผิดชอบ", Color(0xFFB78BFF)) { page = Page.TEAM }
+                    MenuCard("🗓", "เงินรายวันพนักงาน", "ตั้งค่าแรง ลงวันทำงานและวันหยุด", Color(0xFF75E34A)) { page = Page.PAYROLL }
                     MenuCard("💰", "รายรับ–รายจ่าย", "บันทึกและตรวจสอบการเงิน", Color(0xFFFFD447)) { page = Page.FINANCE }
                     MenuCard("📊", "รายงาน", "ดูสรุปผลการดำเนินงาน", Color(0xFF20BFFF)) { page = Page.REPORTS }
                     MenuCard("📱", "ข้อมูลออฟไลน์", "ตรวจสอบข้อมูลในเครื่อง", Color(0xFF62DF57)) { page = Page.OFFLINE }
@@ -132,6 +133,7 @@ private fun PkTechApp() {
                 Page.JOBS -> JobsPage(context, jobs, customers, members, role)
                 Page.CUSTOMERS -> CustomersPage(context, customers, role)
                 Page.TEAM -> TeamPage(context, members, role)
+                Page.PAYROLL -> PayrollPage(context, members, role)
                 Page.FINANCE -> FinancePage(context, money, role)
                 Page.REPORTS -> {
                     val income = money.filter { it.type == "รายรับ" }.sumOf { it.amount }
