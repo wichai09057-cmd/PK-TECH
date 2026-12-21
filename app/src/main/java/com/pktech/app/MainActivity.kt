@@ -1,6 +1,8 @@
 package com.pktech.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -27,8 +29,8 @@ private enum class Page(val label: String) {
     OFFLINE("ข้อมูลออฟไลน์"), SETTINGS("ตั้งค่า")
 }
 data class Job(val customer: String, val site: String, val detail: String, val team: String, val status: String)
-data class Customer(val name: String, val phone: String, val address: String)
-data class Member(val name: String, val role: String, val phone: String)
+data class Customer(val name: String, val phone: String, val address: String, val lineId: String = "", val otherContact: String = "")
+data class Member(val name: String, val role: String, val phone: String, val lineId: String = "")
 data class Money(val title: String, val amount: Double, val type: String)
 
 class MainActivity : ComponentActivity() {
@@ -283,20 +285,45 @@ private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, c
 
 @Composable
 private fun CustomersPage(context: android.content.Context, customers: MutableList<Customer>, role: String) {
-    var name by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("") }; var address by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var lineId by remember { mutableStateOf("") }
+    var otherContact by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
     Text("👥 ทะเบียนลูกค้าและหน้างาน", color = Color(0xFF75E34A), style = MaterialTheme.typography.headlineSmall)
+    Text("บันทึกช่องทางติดต่อเพื่อให้ทีมงานติดต่อกลับได้สะดวก", color = Color(0xFFBBD4E8))
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อลูกค้า") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(otherContact, { otherContact = it }, label = { Text("ช่องทางติดต่ออื่น เช่น Facebook / อีเมล") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(address, { address = it }, label = { Text("ที่อยู่ / พิกัดหน้างาน") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-    Button(onClick = { if (name.isNotBlank()) { customers.add(0, Customer(name.trim(), phone.trim(), address.trim())); LocalStore.saveCustomers(context, customers); name=""; phone=""; address="" } }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า") }
+    Button(onClick = {
+        if (name.isNotBlank()) {
+            customers.add(0, Customer(name.trim(), phone.trim(), address.trim(), lineId.trim(), otherContact.trim()))
+            LocalStore.saveCustomers(context, customers)
+            name = ""; phone = ""; lineId = ""; otherContact = ""; address = ""
+        }
+    }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกลูกค้า") }
     Text("ลูกค้าทั้งหมด: ${customers.size}", style = MaterialTheme.typography.titleLarge)
-    customers.forEach { c -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(c.name, style = MaterialTheme.typography.titleMedium); Text("โทร: ${c.phone.ifBlank { "-" }}"); Text("ที่อยู่: ${c.address.ifBlank { "-" }}") } } }
+    if (customers.isEmpty()) Text("ยังไม่มีข้อมูลลูกค้า")
+    customers.forEach { c ->
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, Color(0xFF258FD0))) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(c.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("ที่อยู่: ${c.address.ifBlank { "-" }}", color = Color(0xFFBBD4E8))
+                if (c.phone.isNotBlank()) TextButton(onClick = { dialPhone(context, c.phone) }) { Text("☎ โทร ${c.phone}") }
+                if (c.lineId.isNotBlank()) TextButton(onClick = { openLine(context, c.lineId) }) { Text("LINE: ${c.lineId}", color = Color(0xFF75E34A)) }
+                if (c.otherContact.isNotBlank()) Text("ช่องทางอื่น: ${c.otherContact}")
+            }
+        }
+    }
 }
 
 @Composable
 private fun TeamPage(context: android.content.Context, members: MutableList<Member>, role: String) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var lineId by remember { mutableStateOf("") }
     var memberRole by remember { mutableStateOf("ช่างติดตั้ง") }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
     var deleteIndex by remember { mutableStateOf<Int?>(null) }
@@ -306,6 +333,7 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
     Text("🛠 จัดการทีมช่าง", color = Color(0xFFB78BFF), style = MaterialTheme.typography.headlineSmall)
     OutlinedTextField(name, { name = it }, label = { Text("ชื่อ-นามสกุล") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("เบอร์โทรศัพท์") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(lineId, { lineId = it }, label = { Text("LINE ID / ลิงก์ LINE") }, modifier = Modifier.fillMaxWidth())
     Box {
         OutlinedButton(onClick = { menu = true }, enabled = canManage, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7DDEFF)), border = BorderStroke(1.dp, Color(0xFF39BFFF))) { Text("ตำแหน่ง: $memberRole") }
         DropdownMenu(menu, { menu = false }) {
@@ -317,11 +345,11 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
     Button(
         onClick = {
             if (name.isNotBlank()) {
-                val updated = Member(name.trim(), memberRole, phone.trim())
+                val updated = Member(name.trim(), memberRole, phone.trim(), lineId.trim())
                 val index = editingIndex
                 if (index == null) members.add(0, updated) else if (index in members.indices) members[index] = updated
                 LocalStore.saveMembers(context, members)
-                name = ""; phone = ""; memberRole = "ช่างติดตั้ง"; editingIndex = null
+                name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง"; editingIndex = null
             }
         },
         enabled = canManage && name.isNotBlank(),
@@ -329,7 +357,7 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
     ) { Text(if (editingIndex == null) "เพิ่มสมาชิกทีม" else "บันทึกการแก้ไข") }
 
     if (editingIndex != null) {
-        TextButton(onClick = { editingIndex = null; name = ""; phone = ""; memberRole = "ช่างติดตั้ง" }) { Text("ยกเลิกการแก้ไข") }
+        TextButton(onClick = { editingIndex = null; name = ""; phone = ""; lineId = ""; memberRole = "ช่างติดตั้ง" }) { Text("ยกเลิกการแก้ไข") }
     }
     if (!canManage) Text("เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่ม แก้ไข หรือลบสมาชิกทีมได้")
     Text("สมาชิกทีมทั้งหมด: ${members.size}", style = MaterialTheme.typography.titleLarge)
@@ -339,13 +367,15 @@ private fun TeamPage(context: android.content.Context, members: MutableList<Memb
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(member.name, style = MaterialTheme.typography.titleMedium)
                 Text("ตำแหน่ง: ${member.role}")
-                Text("โทรศัพท์: ${member.phone.ifBlank { "-" }}")
+                if (member.phone.isNotBlank()) TextButton(onClick = { dialPhone(context, member.phone) }) { Text("☎ โทร ${member.phone}") } else Text("โทรศัพท์: -")
+                if (member.lineId.isNotBlank()) TextButton(onClick = { openLine(context, member.lineId) }) { Text("LINE: ${member.lineId}", color = Color(0xFF75E34A)) }
                 if (canManage) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             editingIndex = index
                             name = member.name
                             phone = member.phone
+                            lineId = member.lineId
                             memberRole = member.role
                         }) { Text("แก้ไข") }
                         OutlinedButton(onClick = { deleteIndex = index }) { Text("ลบ", color = Color(0xFFFF8A80)) }
@@ -391,3 +421,19 @@ private fun FinancePage(context: android.content.Context, items: MutableList<Mon
 }
 
 private fun Double.moneyText(): String = "%,.2f".format(this)
+
+
+private fun dialPhone(context: android.content.Context, phone: String) {
+    val number = phone.trim()
+    if (number.isNotBlank()) {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
+    }
+}
+
+private fun openLine(context: android.content.Context, lineId: String) {
+    val id = lineId.trim().removePrefix("@")
+    if (id.isNotBlank()) {
+        val url = if (id.startsWith("http://") || id.startsWith("https://")) id else "https://line.me/R/ti/p/~" + Uri.encode(id)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+}
