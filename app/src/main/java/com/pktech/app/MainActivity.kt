@@ -228,15 +228,15 @@ private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, c
             customer = ""; site = ""; detail = ""; team = ""; status = "รอดำเนินการ"
         }
     }, enabled = customer.isNotBlank() && site.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("บันทึกใบงาน") }
-    Text("รายการงาน (\${jobs.size})", style = MaterialTheme.typography.titleLarge)
+    Text("รายการงาน (${jobs.size})", style = MaterialTheme.typography.titleLarge)
     if (jobs.isEmpty()) Text("ยังไม่มีใบงาน")
     jobs.forEachIndexed { index, job ->
         Card(Modifier.fillMaxWidth().clickable { selectedIndex = index }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE6102B4B)), border = BorderStroke(1.dp, if (selectedIndex == index) Color(0xFFFFD447) else Color(0xFF258FD0))) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("\${index + 1}. \${job.customer}", style = MaterialTheme.typography.titleMedium)
-                Text("สถานที่: \${job.site}")
-                Text("ทีมช่าง: \${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
-                Text("สถานะ: \${job.status}", color = if (job.status == "เสร็จแล้ว") Color(0xFF75E34A) else Color(0xFFFFD447))
+                Text("${index + 1}. ${job.customer}", style = MaterialTheme.typography.titleMedium)
+                Text("สถานที่: ${job.site}")
+                Text("ทีมช่าง: ${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
+                Text("สถานะ: ${job.status}", color = if (job.status == "เสร็จแล้ว") Color(0xFF75E34A) else Color(0xFFFFD447))
                 Text("แตะเพื่อเปิดใบงานและดำเนินการ  ›", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -244,12 +244,12 @@ private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, c
     val activeIndex = selectedIndex
     if (activeIndex != null && activeIndex in jobs.indices) {
         val job = jobs[activeIndex]
-        AlertDialog(onDismissRequest = { selectedIndex = null }, title = { Text("ใบงาน: \${job.customer}") }, text = {
+        AlertDialog(onDismissRequest = { selectedIndex = null }, title = { Text("ใบงาน: ${job.customer}") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("สถานที่ติดตั้ง: \${job.site}")
-                Text("รายละเอียด: \${job.detail.ifBlank { "-" }}")
-                Text("ทีมช่าง: \${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
-                Text("สถานะปัจจุบัน: \${job.status}")
+                Text("สถานที่ติดตั้ง: ${job.site}")
+                Text("รายละเอียด: ${job.detail.ifBlank { "-" }}")
+                Text("ทีมช่าง: ${job.team.ifBlank { "ยังไม่มอบหมาย" }}")
+                Text("สถานะปัจจุบัน: ${job.status}")
                 if (role != "ช่างติดตั้ง") {
                     Box {
                         OutlinedButton(onClick = { statusMenu = true }) { Text("เปลี่ยนสถานะ") }
@@ -276,7 +276,7 @@ private fun JobsPage(context: android.content.Context, jobs: MutableList<Job>, c
         })
     }
     val pendingDelete = deleteIndex
-    if (pendingDelete != null && pendingDelete in jobs.indices) AlertDialog(onDismissRequest = { deleteIndex = null }, title = { Text("ยืนยันการลบใบงาน") }, text = { Text("ต้องการลบใบงานของ \${jobs[pendingDelete].customer} หรือไม่?") }, confirmButton = {
+    if (pendingDelete != null && pendingDelete in jobs.indices) AlertDialog(onDismissRequest = { deleteIndex = null }, title = { Text("ยืนยันการลบใบงาน") }, text = { Text("ต้องการลบใบงานของ ${jobs[pendingDelete].customer} หรือไม่?") }, confirmButton = {
         TextButton(onClick = { jobs.removeAt(pendingDelete); LocalStore.saveJobs(context, jobs); deleteIndex = null }) { Text("ยืนยันลบ", color = Color(0xFFFF8A80)) }
     }, dismissButton = { TextButton(onClick = { deleteIndex = null }) { Text("ยกเลิก") } })
 }
