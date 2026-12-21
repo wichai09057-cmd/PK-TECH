@@ -105,7 +105,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
-                        Modifier.fillMaxWidth().height(168.dp)
+                        Modifier.fillMaxWidth().height(205.dp)
                             .background(
                                 androidx.compose.ui.graphics.Brush.linearGradient(
                                     listOf(Color(0xFF003B9B), Color(0xFF006CBE), Color(0xFF06264A))
@@ -116,9 +116,9 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("☀", color = Color(0xFFFFD447), style = MaterialTheme.typography.displayLarge)
-                            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displaySmall)
-                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.titleSmall)
-                            Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleMedium)
+                            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displayMedium)
+                            Text("SOLAR ENERGY & ELECTRICAL", color = Color(0xFF8DE7FF), style = MaterialTheme.typography.titleMedium)
+                            Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFFFFD447), style = MaterialTheme.typography.titleLarge)
                         }
                     }
                     Text(
