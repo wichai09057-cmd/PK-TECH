@@ -72,10 +72,10 @@ internal object LocalStore {
 
     fun saveCustomers(context: Context, values: List<Customer>) {
         val array = JSONArray()
-        values.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone).put("address", it.address).put("lineId", it.lineId).put("otherContact", it.otherContact)) }
+        values.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone).put("address", it.address).put("lineId", it.lineId).put("otherContact", it.otherContact).put("mapUrl", it.mapUrl)) }
         put(context, "customers", array)
     }
-    fun loadCustomers(context: Context): List<Customer> = read(context, "customers") { Customer(it.optString("name"), it.optString("phone"), it.optString("address"), it.optString("lineId"), it.optString("otherContact")) }
+    fun loadCustomers(context: Context): List<Customer> = read(context, "customers") { Customer(it.optString("name"), it.optString("phone"), it.optString("address"), it.optString("lineId"), it.optString("otherContact"), it.optString("mapUrl")) }
 
     fun saveMembers(context: Context, values: List<Member>) {
         val array = JSONArray()
