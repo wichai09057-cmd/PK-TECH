@@ -91,155 +91,95 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var visible by remember { mutableStateOf(false) }
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
-
-    val navy = when (BuildConfig.LOGIN_THEME) {
-        "emerald" -> Color(0xFF073B35)
-        "gold" -> Color(0xFF49300A)
-        else -> Color(0xFF061B48)
-    }
-    val deep = when (BuildConfig.LOGIN_THEME) {
-        "emerald" -> Color(0xFF021A18)
-        "gold" -> Color(0xFF1F1605)
-        else -> Color(0xFF020B20)
-    }
-    val cyan = when (BuildConfig.LOGIN_THEME) {
-        "emerald" -> Color(0xFF54E0B4)
-        "gold" -> Color(0xFFFFD36A)
-        else -> Color(0xFF22D9F5)
-    }
-    val gold = when (BuildConfig.LOGIN_THEME) {
-        "emerald" -> Color(0xFFFFD36A)
-        "gold" -> Color(0xFFFFA91F)
-        else -> Color(0xFFFFC928)
-    }
-    val green = when (BuildConfig.LOGIN_THEME) {
-        "emerald" -> Color(0xFF16B981)
-        "gold" -> Color(0xFFB7791F)
-        else -> Color(0xFF16C94A)
-    }
+    val cyan = Color(0xFF38E8FF)
+    val gold = Color(0xFFFFD33D)
+    val green = Color(0xFF12C928)
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF9EDCF2),
-        focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C),
-        focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = green,
-        focusedContainerColor = Color(0xFFF8FBFF), unfocusedContainerColor = Color(0xFFF8FBFF)
+        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF9FEFFF),
+        focusedLabelColor = Color(0xFF06245D), unfocusedLabelColor = Color(0xFF17335C),
+        focusedTextColor = Color(0xFF06245D), unfocusedTextColor = Color(0xFF06245D),
+        cursorColor = green, focusedContainerColor = Color(0xFFF8FBFF),
+        unfocusedContainerColor = Color(0xFFF8FBFF)
     )
-
-    Box(
-        Modifier.fillMaxSize().background(
-            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0759C8), navy, deep))
-        )
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF031746))) {
+        val compact = maxHeight < 760.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().height(if (compact) maxHeight * .34f else maxHeight * .38f)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFF087BEA), Color(0xFF00B9F2), Color(0xFF063B91))))
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
-                shape = RoundedCornerShape(30.dp),
-                colors = CardDefaults.cardColors(containerColor = navy.copy(alpha = 0.98f)),
-                border = androidx.compose.foundation.BorderStroke(3.dp, cyan)
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
-                ) {
-Text(
-                        "เข้าสู่ระบบ PK TECH",
-                        color = Color.White,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
-                        ),
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        if (setup) "สร้างบัญชีเจ้าของกิจการครั้งแรกเพื่อเริ่มใช้งาน" else "ระบบจัดการงานช่าง PK TECH",
-                        color = Color(0xFFD8F4FF),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it; error = "" },
-                        label = { Text("ชื่อผู้ใช้งาน") },
-                        leadingIcon = { Text("👤") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(22.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp),
-                        colors = fieldColors
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it; error = "" },
-                        label = { Text("รหัสผ่าน") },
-                        leadingIcon = { Text("🔒") },
-                        singleLine = true,
-                        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            TextButton(onClick = { visible = !visible }) {
-                                Text(if (visible) "ซ่อน" else "แสดง", color = Color(0xFF0879B9))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = fieldColors
-                    )
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = rememberLogin,
-                            onCheckedChange = { rememberLogin = it },
-                            colors = CheckboxDefaults.colors(checkedColor = green)
-                        )
-                        Text("จดจำการเข้าสู่ระบบ", color = Color.White)
-                    }
-                    if (error.isNotBlank()) {
-                        Text(error, color = Color(0xFFFFB9AE), textAlign = TextAlign.Center)
-                    }
-                    Button(
-                        onClick = {
-                            error = when {
-                                username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
-                                password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                                setup && AuthStore.createOwner(context, username, password, rememberLogin) -> {
-                                    AuthStore.current(context)?.let(onAuthenticated)
-                                    ""
-                                }
-                                setup -> "ไม่สามารถเริ่มต้นบัญชีได้ กรุณาลองอีกครั้ง"
-                                else -> {
-                                    val session = AuthStore.login(context, username, password, rememberLogin)
-                                    if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
-                                    else { onAuthenticated(session); "" }
-                                }
-                            }
-                        },
-                        enabled = username.isNotBlank() && password.length >= 8,
-                        modifier = Modifier.fillMaxWidth().height(70.dp),
-                        shape = RoundedCornerShape(38.dp),
-                        border = androidx.compose.foundation.BorderStroke(2.dp, gold),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = green, contentColor = Color.White,
-                            disabledContainerColor = Color(0xFF31588E),
-                            disabledContentColor = Color(0xFFB7CBE5)
-                        )
-                    ) {
-                        Text(if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ", style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
-                        ))
-                    }
-                    Text(
-                        "ระบบล็อกอินออฟไลน์ • ไม่ต้องใช้อีเมล",
-                        color = Color(0xFFD8F4FF),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+            Text("☀", color = gold, style = MaterialTheme.typography.displayLarge)
+            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displayMedium.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
+            Text("โซล่าเซลล์ และไฟฟ้า", color = gold, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
+            Text("ให้คำปรึกษา บริการติดตั้งและดูแลหลังการติดตั้ง",
+                color = Color.White, textAlign = TextAlign.Center)
+            Text("▰  ▰  ▰  ▰  ▰", color = cyan)
+        }
+        Column(
+            Modifier.fillMaxSize().padding(top = if (compact) maxHeight * .30f else maxHeight * .34f)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF062D78), Color(0xFF031746))),
+                    RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp))
+                .verticalScroll(rememberScrollState()).navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 11.dp)
+        ) {
+            Text("ยินดีต้อนรับ", color = Color.White,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
+            Text("เข้าสู่ระบบจัดการงาน PK TECH", color = Color.White,
+                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            OutlinedTextField(username, { username = it; error = "" },
+                label = { Text("ชื่อผู้ใช้งาน") }, placeholder = { Text("กรอกชื่อผู้ใช้งาน") },
+                leadingIcon = { Text("👤") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
+                shape = RoundedCornerShape(24.dp), colors = fieldColors)
+            OutlinedTextField(password, { password = it; error = "" },
+                label = { Text("รหัสผ่าน") }, placeholder = { Text("กรอกรหัสผ่าน") },
+                leadingIcon = { Text("🔒") }, singleLine = true,
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = { TextButton(onClick = { visible = !visible }) {
+                    Text(if (visible) "ซ่อน" else "แสดง", color = Color(0xFF06245D))
+                } }, modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
+                shape = RoundedCornerShape(24.dp), colors = fieldColors)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(rememberLogin, { rememberLogin = it },
+                    colors = CheckboxDefaults.colors(checkedColor = green))
+                Text("จดจำการเข้าสู่ระบบ", color = Color.White)
             }
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFFB9AE), textAlign = TextAlign.Center)
+            Button(onClick = {
+                error = when {
+                    username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
+                    password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                    setup && AuthStore.createOwner(context, username, password, rememberLogin) -> {
+                        AuthStore.current(context)?.let(onAuthenticated); ""
+                    }
+                    setup -> "ไม่สามารถเริ่มต้นบัญชีได้ กรุณาลองอีกครั้ง"
+                    else -> {
+                        val session = AuthStore.login(context, username, password, rememberLogin)
+                        if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
+                        else { onAuthenticated(session); "" }
+                    }
+                }
+            }, enabled = username.isNotBlank() && password.length >= 8,
+                modifier = Modifier.fillMaxWidth().height(74.dp),
+                shape = RoundedCornerShape(40.dp),
+                border = androidx.compose.foundation.BorderStroke(3.dp, gold),
+                colors = ButtonDefaults.buttonColors(containerColor = green,
+                    contentColor = Color.White, disabledContainerColor = Color(0xFF31588E))) {
+                Text(if (setup) "➜  สร้างบัญชีและเข้าสู่ระบบ" else "➜  เข้าสู่ระบบ",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
+            }
+            Text("ระบบล็อกอินออฟไลน์ • ไม่ต้องใช้อีเมล", color = Color(0xFFD8F4FF))
         }
     }
 }
