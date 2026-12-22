@@ -111,7 +111,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -122,14 +122,14 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                 border = androidx.compose.foundation.BorderStroke(3.dp, cyan)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.pk_tech_login_banner),
                         contentDescription = "PK TECH โซลาร์เซลล์และไฟฟ้า",
-                        modifier = Modifier.fillMaxWidth().height(190.dp),
+                        modifier = Modifier.fillMaxWidth().height(270.dp),
                         contentScale = ContentScale.Crop
                     )
                     Text(
