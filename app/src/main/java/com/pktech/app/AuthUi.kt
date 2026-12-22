@@ -157,7 +157,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         contentScale = ContentScale.Crop
                     )
                     Text(
-                        if (setup) "เริ่มต้นใช้งาน PK TECH" else "เข้าสู่ระบบ",
+                        "เข้าสู่ระบบ PK TECH",
                         color = Color.White,
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
@@ -165,7 +165,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        if (setup) "สร้างบัญชีเจ้าของกิจการเพื่อเริ่มต้นระบบ" else "ระบบจัดการงานช่าง PK TECH",
+                        if (setup) "สร้างบัญชีเจ้าของกิจการครั้งแรกเพื่อเริ่มใช้งาน" else "ระบบจัดการงานช่าง PK TECH",
                         color = Color(0xFFD8F4FF),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
@@ -237,7 +237,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             disabledContentColor = Color(0xFFB7CBE5)
                         )
                     ) {
-                        Text("เข้าสู่ระบบ", style = MaterialTheme.typography.headlineSmall.copy(
+                        Text(if (setup) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ", style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
                         ))
                     }
