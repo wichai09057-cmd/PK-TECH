@@ -91,13 +91,11 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
 
+    // ใช้ธีมล็อกอินสีน้ำเงินนีออนเพียงธีมเดียวตามข้อกำหนดล่าสุด
     val themes = listOf(
-        listOf("น้ำเงินนีออน", 0xFF006BFF, 0xFF00143F, 0xFF05205B, 0xFF19DFFF, 0xFF39D9FF, 0xFFFFD52A, 0xFF13C92C, 0xFF08265F),
-        listOf("ทองพรีเมียม", 0xFF49300A, 0xFF160D05, 0xFF241707, 0xFFFFC84A, 0xFFFFE0A0, 0xFFFFD36A, 0xFFB97812, 0xFF38220A),
-        listOf("เงินไฮเทค", 0xFF31516F, 0xFF081725, 0xFF142C43, 0xFFB8D8F2, 0xFFE5F4FF, 0xFFFFD36A, 0xFF2679B9, 0xFF18334B),
-        listOf("เขียวทองโซลาร์", 0xFF087A45, 0xFF032719, 0xFF063D2A, 0xFFFFD15C, 0xFF8CF5C0, 0xFFFFE17A, 0xFF13B86A, 0xFF073A27)
+        listOf("PK TECH", 0xFF006BFF, 0xFF00143F, 0xFF05205B, 0xFF19DFFF, 0xFF39D9FF, 0xFFFFD52A, 0xFF13C92C, 0xFF08265F)
     )
-    var themeIndex by remember { mutableIntStateOf(context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).getInt("login_theme", 0).coerceIn(0, 3)) }
+    val themeIndex = 0
     val theme = themes[themeIndex]
     val bgTop = Color(theme[1] as Long)
     val bgBottom = Color(theme[2] as Long)
@@ -192,15 +190,6 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         }
                     }
 
-                    Text("เลือกธีมหน้าล็อกอิน", color = Color.White, style = MaterialTheme.typography.titleSmall)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        themes.forEachIndexed { index, item ->
-                            FilterChip(selected = themeIndex == index, onClick = {
-                                themeIndex = index
-                                context.getSharedPreferences("pktech_ui", Context.MODE_PRIVATE).edit().putInt("login_theme", index).apply()
-                            }, label = { Text(item[0].toString(), maxLines = 1) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(item[4] as Long), selectedLabelColor = Color(0xFF062044), labelColor = Color.White))
-                        }
-                    }
                     Text(
                         "ยินดีต้อนรับ",
                         color = Color.White,
