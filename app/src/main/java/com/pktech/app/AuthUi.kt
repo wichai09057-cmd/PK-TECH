@@ -91,152 +91,85 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
 
-    // ใช้ธีมล็อกอินสีน้ำเงินนีออนเพียงธีมเดียวตามข้อกำหนดล่าสุด
-    val themes = listOf(
-        listOf("PK TECH", 0xFF006BFF, 0xFF00143F, 0xFF05205B, 0xFF19DFFF, 0xFF39D9FF, 0xFFFFD52A, 0xFF13C92C, 0xFF08265F)
+    val navy = Color(0xFF061B48)
+    val deep = Color(0xFF020B20)
+    val cyan = Color(0xFF22D9F5)
+    val gold = Color(0xFFFFC928)
+    val green = Color(0xFF16C94A)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF9EDCF2),
+        focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C),
+        focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = green,
+        focusedContainerColor = Color(0xFFF8FBFF), unfocusedContainerColor = Color(0xFFF8FBFF)
     )
-    val themeIndex = 0
-    val theme = themes[themeIndex]
-    val bgTop = Color(theme[1] as Long)
-    val bgBottom = Color(theme[2] as Long)
-    val cardColor = Color(theme[3] as Long)
-    val borderColor = Color(theme[4] as Long)
-    val cyan = Color(theme[5] as Long)
-    val gold = Color(theme[6] as Long)
-    val buttonColor = Color(theme[7] as Long)
-    val navy = Color(theme[8] as Long)
-    val cardRadius = when (themeIndex) { 1 -> 22.dp; 2 -> 16.dp; 3 -> 30.dp; else -> 30.dp }
-    val fieldRadius = when (themeIndex) { 1 -> 16.dp; 2 -> 12.dp; 3 -> 26.dp; else -> 26.dp }
-    val buttonRadius = when (themeIndex) { 1 -> 18.dp; 2 -> 14.dp; 3 -> 38.dp; else -> 40.dp }
-    val borderWidth = if (themeIndex == 3) 4.dp else 3.dp
-    val bannerHeight = if (themeIndex == 2) 190.dp else 205.dp
-    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = cyan, unfocusedBorderColor = borderColor, focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C), focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = buttonColor, focusedContainerColor = Color(0xFFF7FBFF), unfocusedContainerColor = Color(0xFFF7FBFF))
 
     Box(
         Modifier.fillMaxSize().background(
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(bgTop, bgBottom, Color(0xFF001020))
-            )
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0759C8), navy, deep))
         )
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .statusBarsPadding().navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
-                shape = RoundedCornerShape(cardRadius),
-                colors = CardDefaults.cardColors(containerColor = cardColor.copy(alpha = 0.96f)),
-                border = androidx.compose.foundation.BorderStroke(borderWidth, borderColor)
+                shape = RoundedCornerShape(30.dp),
+                colors = CardDefaults.cardColors(containerColor = navy.copy(alpha = 0.98f)),
+                border = androidx.compose.foundation.BorderStroke(3.dp, cyan)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Solar-themed banner uses the app's bundled vector artwork.
-                    Box(
-                        Modifier.fillMaxWidth().height(bannerHeight)
-                            .background(Color(0xFF0645A7), RoundedCornerShape(22.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.pk_tech_login_banner),
-                            contentDescription = "ภาพพื้นหลังพลังงานแสงอาทิตย์และแผงโซลาร์เซลล์",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            alpha = 1f
-                        )
-                        Box(
-                            Modifier.fillMaxSize()
-                                .background(Color(0x18052D78), RoundedCornerShape(22.dp))
-                        )
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text("⚡", color = gold, style = MaterialTheme.typography.headlineLarge)
-                            Text(
-                                "PK TECH",
-                                color = Color.White,
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
-                                ),
-                                maxLines = 1
-                            )
-                            Text(
-                                "SOLAR ENERGY & ELECTRICAL",
-                                color = cyan,
-                                style = MaterialTheme.typography.titleSmall,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
-                            Text(
-                                "โซล่าเซลล์และไฟฟ้า",
-                                color = gold,
-                                style = MaterialTheme.typography.titleLarge,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
-                            Text(
-                                "ให้คำปรึกษา • ติดตั้ง • ดูแลหลังการติดตั้ง",
-                                color = Color.White,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2
-                            )
-                        }
-                    }
-
+                    Image(
+                        painter = painterResource(id = R.drawable.pk_tech_login_banner),
+                        contentDescription = "PK TECH โซลาร์เซลล์และไฟฟ้า",
+                        modifier = Modifier.fillMaxWidth().height(190.dp),
+                        contentScale = ContentScale.Crop
+                    )
                     Text(
-                        "ยินดีต้อนรับ",
+                        if (setup) "เริ่มต้นใช้งาน PK TECH" else "เข้าสู่ระบบ",
                         color = Color.White,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 27.sp,
+                        style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
                         ),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false
+                        textAlign = TextAlign.Center
                     )
                     Text(
-                        "เข้าสู่ระบบจัดการงาน PK TECH",
-                        color = Color(0xFFD9F4FF),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
+                        if (setup) "สร้างบัญชีเจ้าของกิจการเพื่อเริ่มต้นระบบ" else "ระบบจัดการงานช่าง PK TECH",
+                        color = Color(0xFFD8F4FF),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
                     )
-
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it; error = "" },
                         label = { Text("ชื่อผู้ใช้งาน") },
-                        placeholder = { Text("กรอกชื่อผู้ใช้งาน") },
-                        leadingIcon = { Text("👤", style = MaterialTheme.typography.titleLarge) },
+                        leadingIcon = { Text("👤") },
                         singleLine = true,
-                        shape = RoundedCornerShape(fieldRadius),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp),
                         colors = fieldColors
                     )
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it; error = "" },
                         label = { Text("รหัสผ่าน") },
-                        placeholder = { Text("กรอกรหัสผ่าน") },
-                        leadingIcon = { Text("🔒", style = MaterialTheme.typography.titleLarge) },
+                        leadingIcon = { Text("🔒") },
                         singleLine = true,
-                        visualTransformation = if (visible) VisualTransformation.None
-                            else PasswordVisualTransformation(),
+                        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             TextButton(onClick = { visible = !visible }) {
-                                Text(if (visible) "ซ่อน" else "แสดง",
-                                    color = Color(0xFF0879B9))
+                                Text(if (visible) "ซ่อน" else "แสดง", color = Color(0xFF0879B9))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(fieldRadius),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = fieldColors
                     )
                     Row(
@@ -246,21 +179,13 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                         Checkbox(
                             checked = rememberLogin,
                             onCheckedChange = { rememberLogin = it },
-                            colors = CheckboxDefaults.colors(checkedColor = Color(0xFF19D43B))
+                            colors = CheckboxDefaults.colors(checkedColor = green)
                         )
-                        Text("จดจำการเข้าสู่ระบบ", color = Color.White,
-                            style = MaterialTheme.typography.titleMedium)
+                        Text("จดจำการเข้าสู่ระบบ", color = Color.White)
                     }
-
                     if (error.isNotBlank()) {
-                        Text(
-                            error,
-                            color = Color(0xFFFFC4BC),
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
-                        )
+                        Text(error, color = Color(0xFFFFB9AE), textAlign = TextAlign.Center)
                     }
-
                     Button(
                         onClick = {
                             error = when {
@@ -279,37 +204,28 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             }
                         },
                         enabled = username.isNotBlank() && password.length >= 8,
-                        modifier = Modifier.fillMaxWidth().height(76.dp),
-                        shape = RoundedCornerShape(buttonRadius),
+                        modifier = Modifier.fillMaxWidth().height(70.dp),
+                        shape = RoundedCornerShape(38.dp),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, gold),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = buttonColor,
-                            contentColor = Color.White,
+                            containerColor = green, contentColor = Color.White,
                             disabledContainerColor = Color(0xFF31588E),
                             disabledContentColor = Color(0xFFB7CBE5)
                         )
                     ) {
-                        Text(
-                            "เข้าสู่ระบบ",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 21.sp,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
-                            ),
-                            maxLines = 1,
-                            textAlign = TextAlign.Center
-                        )
+                        Text("เข้าสู่ระบบ", style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
+                        ))
                     }
-
                     Text(
-                        "ระบบล็อกอินแบบออฟไลน์ • ไม่ต้องใช้อีเมล",
-                        color = Color(0xFFD9F4FF),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center
+                        "ระบบล็อกอินออฟไลน์ • ไม่ต้องใช้อีเมล",
+                        color = Color(0xFFD8F4FF),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
         }
-
     }
 }
 
