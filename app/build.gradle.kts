@@ -17,6 +17,33 @@ android {
         versionName = "0.3.0"
     }
 
+    flavorDimensions += "loginTheme"
+    productFlavors {
+        create("emerald") {
+            dimension = "loginTheme"
+            applicationIdSuffix = ".emerald"
+            versionNameSuffix = "-emerald"
+            buildConfigField("String", "LOGIN_THEME", "\"emerald\"")
+        }
+        create("gold") {
+            dimension = "loginTheme"
+            applicationIdSuffix = ".gold"
+            versionNameSuffix = "-gold"
+            buildConfigField("String", "LOGIN_THEME", "\"gold\"")
+        }
+        create("ocean") {
+            dimension = "loginTheme"
+            applicationIdSuffix = ".ocean"
+            versionNameSuffix = "-ocean"
+            buildConfigField("String", "LOGIN_THEME", "\"ocean\"")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -26,9 +53,6 @@ android {
         jvmTarget = "17"
     }
 
-    buildFeatures {
-        compose = true
-    }
 }
 
 dependencies {
