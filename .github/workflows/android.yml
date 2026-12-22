@@ -15,9 +15,23 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Build three themed debug APKs
+        run: gradle assembleEmeraldDebug assembleGoldDebug assembleOceanDebug
+      - name: Upload Emerald APK
+        uses: actions/upload-artifact@v4
         with:
-          name: PK-TECH-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: PK-TECH-Emerald-APK
+          path: app/build/outputs/apk/emerald/debug/*.apk
+          if-no-files-found: error
+      - name: Upload Gold APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PK-TECH-Gold-APK
+          path: app/build/outputs/apk/gold/debug/*.apk
+          if-no-files-found: error
+      - name: Upload Ocean APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PK-TECH-Ocean-APK
+          path: app/build/outputs/apk/ocean/debug/*.apk
+          if-no-files-found: error
