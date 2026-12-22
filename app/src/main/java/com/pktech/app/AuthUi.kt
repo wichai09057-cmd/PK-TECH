@@ -3,9 +3,6 @@ package com.pktech.app
 import android.content.Context
 import android.util.Base64
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -150,13 +147,7 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.pk_tech_login_banner),
-                        contentDescription = "PK TECH โซลาร์เซลล์และไฟฟ้า",
-                        modifier = Modifier.fillMaxWidth().height(270.dp),
-                        contentScale = ContentScale.Crop
-                    )
-                    Text(
+Text(
                         "เข้าสู่ระบบ PK TECH",
                         color = Color.White,
                         style = MaterialTheme.typography.headlineSmall.copy(
