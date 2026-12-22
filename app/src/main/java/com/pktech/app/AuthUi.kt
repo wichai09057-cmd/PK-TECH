@@ -91,11 +91,31 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
     var rememberLogin by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
 
-    val navy = Color(0xFF061B48)
-    val deep = Color(0xFF020B20)
-    val cyan = Color(0xFF22D9F5)
-    val gold = Color(0xFFFFC928)
-    val green = Color(0xFF16C94A)
+    val navy = when (BuildConfig.LOGIN_THEME) {
+        "emerald" -> Color(0xFF073B35)
+        "gold" -> Color(0xFF49300A)
+        else -> Color(0xFF061B48)
+    }
+    val deep = when (BuildConfig.LOGIN_THEME) {
+        "emerald" -> Color(0xFF021A18)
+        "gold" -> Color(0xFF1F1605)
+        else -> Color(0xFF020B20)
+    }
+    val cyan = when (BuildConfig.LOGIN_THEME) {
+        "emerald" -> Color(0xFF54E0B4)
+        "gold" -> Color(0xFFFFD36A)
+        else -> Color(0xFF22D9F5)
+    }
+    val gold = when (BuildConfig.LOGIN_THEME) {
+        "emerald" -> Color(0xFFFFD36A)
+        "gold" -> Color(0xFFFFA91F)
+        else -> Color(0xFFFFC928)
+    }
+    val green = when (BuildConfig.LOGIN_THEME) {
+        "emerald" -> Color(0xFF16B981)
+        "gold" -> Color(0xFFB7791F)
+        else -> Color(0xFF16C94A)
+    }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF9EDCF2),
         focusedLabelColor = cyan, unfocusedLabelColor = Color(0xFF17335C),
