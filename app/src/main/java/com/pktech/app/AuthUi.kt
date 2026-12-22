@@ -45,7 +45,7 @@ object AuthStore {
         spec.clearPassword()
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
-    fun createOwner(c: Context, username: String, password: String): Boolean {
+    fun createOwner(c: Context, username: String, password: String, remember: Boolean = true): Boolean {
         val p = prefs(c)
         if (hasOwner(c) || username.isBlank() || password.length < 8) return false
         val key = username.trim().lowercase()
@@ -56,7 +56,7 @@ object AuthStore {
             .putString("user_${key}_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("user_${key}_hash", hash(password, salt))
             .putBoolean("initialized", true).commit()
-        if (ok) login(c, username, password)
+        if (ok) login(c, username, password, remember)
         return ok
     }
     fun addAccount(c: Context, username: String, password: String, role: String): Boolean {
@@ -67,7 +67,7 @@ object AuthStore {
             .putString("user_${key}_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("user_${key}_hash", hash(password, salt)).commit()
     }
-    fun login(c: Context, username: String, password: String): PkSession? {
+    fun login(c: Context, username: String, password: String, remember: Boolean = true): PkSession? {
         val p = prefs(c); val key = username.trim().lowercase()
         val saltText = p.getString("user_${key}_salt", null) ?: return null
         val expected = p.getString("user_${key}_hash", null) ?: return null
@@ -75,7 +75,11 @@ object AuthStore {
         if (hash(password, salt) != expected) return null
         val role = p.getString("user_${key}_role", null) ?: return null
         val name = p.getString("user_${key}_name", username.trim()) ?: username.trim()
-        p.edit().putString("session_user", name).putString("session_role", role).apply()
+        if (remember) {
+            p.edit().putString("session_user", name).putString("session_role", role).apply()
+        } else {
+            p.edit().remove("session_user").remove("session_role").apply()
+        }
         return PkSession(name, role)
     }
     fun logout(c: Context) { prefs(c).edit().remove("session_user").remove("session_role").apply() }
@@ -211,13 +215,13 @@ fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
                             error = when {
                                 username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
                                 password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                                setup && AuthStore.createOwner(context, username, password) -> {
+                                setup && AuthStore.createOwner(context, username, password, rememberLogin) -> {
                                     AuthStore.current(context)?.let(onAuthenticated)
                                     ""
                                 }
                                 setup -> "ไม่สามารถเริ่มต้นบัญชีได้ กรุณาลองอีกครั้ง"
                                 else -> {
-                                    val session = AuthStore.login(context, username, password)
+                                    val session = AuthStore.login(context, username, password, rememberLogin)
                                     if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
                                     else { onAuthenticated(session); "" }
                                 }
