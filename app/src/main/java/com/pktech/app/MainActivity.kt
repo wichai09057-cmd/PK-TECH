@@ -1,6 +1,8 @@
 package com.pktech.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -219,6 +221,12 @@ private fun ModulePage(module: String, entries: List<Entry>, onBack: () -> Unit,
                                 val total = parseAmount(entry.values.getOrNull(1).orEmpty()) * parseAmount(entry.values.getOrNull(2).orEmpty())
                                 Text("รวมค่าแรง: ${displayAmount(total)} บาท", color = Color(0xFFFACC15), fontWeight = FontWeight.Bold)
                             }
+                            if (module == "ลูกค้าและหน้างาน" || module == "ทีมช่าง") {
+                                ContactActions(
+                                    phone = entry.values.getOrNull(1).orEmpty(),
+                                    lineId = entry.values.getOrNull(if (module == "ทีมช่าง") 2 else 3).orEmpty()
+                                )
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { editing = entry }) { Text("แก้ไข") }
                                 TextButton(onClick = { onDelete(entry) }) { Text("ลบ", color = Color(0xFFFF9292)) }
@@ -231,6 +239,27 @@ private fun ModulePage(module: String, entries: List<Entry>, onBack: () -> Unit,
     }
     if (adding || editing != null) {
         EntryDialog(module, specs, editing, onDismiss = { adding = false; editing = null }, onConfirm = { onSave(it); adding = false; editing = null })
+    }
+}
+
+@Composable
+private fun ContactActions(phone: String, lineId: String) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (phone.isNotBlank()) {
+            OutlinedButton(onClick = {
+                val number = phone.trim()
+                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
+                runCatching { context.startActivity(intent) }
+            }) { Text("โทรออก", color = Color(0xFF86EFAC)) }
+        }
+        if (lineId.isNotBlank()) {
+            OutlinedButton(onClick = {
+                val id = lineId.trim().removePrefix("@")
+                val lineUri = Uri.parse("https://line.me/R/ti/p/~" + Uri.encode(id))
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, lineUri)) }
+            }) { Text("เปิด LINE", color = Color(0xFF86EFAC)) }
+        }
     }
 }
 
