@@ -15,3 +15,6 @@
 
 ## Build
 ใช้ Android Studio หรือ GitHub Actions เพื่อสร้าง debug APK ด้วยคำสั่ง `gradle assembleDebug`
+
+
+Build pipeline: GitHub Actions builds the debug APK on pushes to `rebuild-from-scratch`.
