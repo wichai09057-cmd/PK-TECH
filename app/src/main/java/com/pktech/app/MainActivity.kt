@@ -107,7 +107,7 @@ private fun PkTechApp() {
 
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.pk_tech_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Color(0xB8071426)))
+        Box(Modifier.fillMaxSize().background(Color(0x66071426)))
         if (!authenticated) {
             Column(Modifier.fillMaxSize().padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("PK TECH", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
