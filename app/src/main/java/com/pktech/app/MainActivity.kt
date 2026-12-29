@@ -9,6 +9,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
@@ -70,11 +73,16 @@ class MainActivity : ComponentActivity() {
 private fun PkTechApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("pktech_data", android.content.Context.MODE_PRIVATE) }
-    var savedPin by remember { mutableStateOf(prefs.getString("pin", null)) }
+    var savedUsername by remember { mutableStateOf(prefs.getString("login_username", null)) }
+    var savedPasswordHash by remember { mutableStateOf(prefs.getString("login_password_hash", null)) }
+    var savedRole by remember { mutableStateOf(prefs.getString("login_role", "เจ้าของกิจการ") ?: "เจ้าของกิจการ") }
     var authenticated by remember { mutableStateOf(false) }
-    var pin by remember { mutableStateOf("") }
-    var confirmPin by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var currentRole by remember { mutableStateOf("เจ้าของกิจการ") }
     var page by remember { mutableStateOf<String?>(null) }
     val records = remember { mutableStateMapOf<String, SnapshotStateList<Entry>>() }
     val modules = listOf("งานติดตั้ง", "ลูกค้าและหน้างาน", "ทีมช่าง", "ค่าแรงช่าง", "รายรับ–รายจ่าย")
@@ -109,24 +117,114 @@ private fun PkTechApp() {
         Image(painter = painterResource(R.drawable.pk_tech_bg), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x66071426)))
         if (!authenticated) {
-            Column(Modifier.fillMaxSize().padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("PK TECH", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
-                Text("ระบบบริหารงานช่าง โซลาร์เซลล์และไฟฟ้า", color = pale, fontSize = 14.sp)
-                Spacer(Modifier.height(26.dp))
-                Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xEF102D48)), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (savedPin == null) "ตั้งรหัสผ่านครั้งแรก" else "เข้าสู่ระบบ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text(if (savedPin == null) "กำหนด PIN 4–8 หลักเพื่อป้องกันข้อมูลในแอป" else "กรอกรหัส PIN ของคุณ", color = pale, fontSize = 14.sp)
-                        OutlinedTextField(value = pin, onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) { pin = it; error = "" } }, label = { Text("รหัส PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                        if (savedPin == null) OutlinedTextField(value = confirmPin, onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) confirmPin = it }, label = { Text("ยืนยันรหัส PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                        if (error.isNotBlank()) Text(error, color = Color(0xFFFF9999))
-                        Button(onClick = {
-                            if (savedPin == null) {
-                                if (pin.length < 4) error = "PIN ต้องมีอย่างน้อย 4 หลัก"
-                                else if (pin != confirmPin) error = "PIN ไม่ตรงกัน"
-                                else { prefs.edit().putString("pin", pin).apply(); savedPin = pin; authenticated = true; pin = ""; confirmPin = "" }
-                            } else if (pin == savedPin) { authenticated = true; error = ""; pin = "" } else error = "รหัส PIN ไม่ถูกต้อง"
-                        }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) { Text(if (savedPin == null) "ตั้ง PIN และเข้าใช้งาน" else "เข้าสู่ระบบ") }
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xE6123048)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            Modifier.size(86.dp).background(Color(0xFF0E765D), RoundedCornerShape(26.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("PK", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                        }
+                        Text("PK TECH", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("SOLAR • ELECTRICAL • SERVICE", color = Color(0xFFB9E7D5), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (savedUsername == null) "สร้างบัญชีผู้ดูแลระบบ" else "ยินดีต้อนรับกลับ",
+                            color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (savedUsername == null) "ตั้งค่าบัญชีเจ้าของกิจการเพื่อเริ่มใช้งาน PK TECH"
+                            else "เข้าสู่ระบบจัดการงานช่าง โซลาร์เซลล์และไฟฟ้า",
+                            color = pale, fontSize = 13.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { username = it; error = "" },
+                            label = { Text("ชื่อผู้ใช้งาน") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it; error = "" },
+                            label = { Text("รหัสผ่าน") },
+                            singleLine = true,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            trailingIcon = {
+                                TextButton(onClick = { showPassword = !showPassword }) {
+                                    Text(if (showPassword) "ซ่อน" else "แสดง", color = Color(0xFF86EFAC))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        if (savedUsername == null) {
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = { confirmPassword = it; error = "" },
+                                label = { Text("ยืนยันรหัสผ่าน") },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Text("บัญชีแรกจะได้รับสิทธิ์เจ้าของกิจการ", color = Color(0xFFFDE68A), fontSize = 12.sp)
+                        }
+                        if (error.isNotBlank()) Text(error, color = Color(0xFFFFA3A3), fontSize = 13.sp)
+                        Button(
+                            onClick = {
+                                val cleanUser = username.trim()
+                                if (cleanUser.length < 3) error = "ชื่อผู้ใช้งานต้องมีอย่างน้อย 3 ตัวอักษร"
+                                else if (password.length < 6) error = "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร"
+                                else if (savedUsername == null && password != confirmPassword) error = "รหัสผ่านยืนยันไม่ตรงกัน"
+                                else if (savedUsername == null) {
+                                    val hash = password.toByteArray(Charsets.UTF_8).let { bytes ->
+                                        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                                    }
+                                    prefs.edit().putString("login_username", cleanUser).putString("login_password_hash", hash)
+                                        .putString("login_role", "เจ้าของกิจการ").remove("pin").apply()
+                                    savedUsername = cleanUser
+                                    savedPasswordHash = hash
+                                    savedRole = "เจ้าของกิจการ"
+                                    currentRole = "เจ้าของกิจการ"
+                                    authenticated = true
+                                    password = ""; confirmPassword = ""
+                                } else {
+                                    val hash = password.toByteArray(Charsets.UTF_8).let { bytes ->
+                                        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                                    }
+                                    if (cleanUser.equals(savedUsername, ignoreCase = true) && hash == savedPasswordHash) {
+                                        currentRole = savedRole
+                                        authenticated = true
+                                        error = ""
+                                        password = ""
+                                    } else error = "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16845F))
+                        ) {
+                            Text(if (savedUsername == null) "สร้างบัญชีและเริ่มใช้งาน" else "เข้าสู่ระบบ", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text("ระบบบริหารงานช่าง • PK TECH", color = pale, fontSize = 11.sp)
                     }
                 }
             }
