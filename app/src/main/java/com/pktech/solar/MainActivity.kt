@@ -511,10 +511,10 @@ private fun DataCard(
     title:String,
     subtitle:String,
     onEdit:(()->Unit)?,
-    onDelete:()->Unit,
     phone:String? = null,
     lineId:String? = null,
-    context:Context? = null
+    context:Context? = null,
+    onDelete:()->Unit
 ) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
