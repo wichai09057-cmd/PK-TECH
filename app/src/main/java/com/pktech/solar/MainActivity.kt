@@ -362,6 +362,7 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     var editingTech by remember { mutableStateOf<TechnicianEntity?>(null) }
     var editingJob by remember { mutableStateOf<JobEntity?>(null) }
     var editingFinance by remember { mutableStateOf<FinanceEntryEntity?>(null) }
+    var editingLog by remember { mutableStateOf<WorkLogEntity?>(null) }
     var values by remember { mutableStateOf(List(6) { "" }) }
     var message by remember { mutableStateOf("") }
     val customerMode = title == "ลูกค้า"
@@ -369,13 +370,17 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     val jobMode = title == "งานติดตั้ง"
     val financeMode = title == "รายรับ–รายจ่าย"
     val wageMode = title == "ค่าแรงและเวลาทำงาน"
-    val supported = customerMode || techMode || jobMode || financeMode || wageMode
+    val pricingMode = title == "ประเมินราคา"
+    val reportMode = title == "รายงาน"
+    val settingsMode = title == "ตั้งค่าระบบ"
+    val supported = customerMode || techMode || jobMode || financeMode || wageMode || pricingMode || reportMode || settingsMode
     val labels = when {
         customerMode -> listOf("ชื่อลูกค้า","เบอร์โทร","ที่อยู่หน้างาน","หมายเหตุ")
         techMode -> listOf("ชื่อช่าง","เบอร์โทร","LINE ID","ตำแหน่ง","ค่าแรงต่อวัน (บาท)")
         jobMode -> listOf("ชื่อลูกค้า/ชื่องาน","เบอร์โทร","สถานที่ติดตั้ง","รายละเอียด","ราคาประเมิน (บาท)")
         financeMode -> listOf("หมวดรายการ","จำนวนเงิน (บาท)","ประเภทรายการ: รายรับ/รายจ่าย","รายละเอียด")
         wageMode -> listOf("รหัสช่างจากทีมช่าง","ค่าแรงต่อวัน (บาท)","วันทำงาน","วันหยุด","เงินเพิ่ม (บาท)")
+        pricingMode -> listOf("จำนวนแผง (แผง)","ราคาต่อแผง (บาท)","อินเวอร์เตอร์และอุปกรณ์ (บาท)","ค่าแรงติดตั้ง (บาท)","ค่าเดินทาง/อื่น ๆ (บาท)")
         else -> emptyList()
     }
     fun amount(v: String) = ((v.toDoubleOrNull() ?: 0.0) * 100).toLong()
@@ -406,7 +411,8 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
                 }
                 if(wageMode) logs.forEach { x ->
                     val who=techs.firstOrNull { it.id==x.technicianId }?.name ?: ("ช่าง #"+x.technicianId)
-                    DataCard(who,"วันปกติ "+x.normalDays+" • วันหยุด "+x.holidayDays+" • "+(x.wagePerDaySatang/100)+" บาท/วัน • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),null) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
+                    DataCard(who,"วันปกติ "+x.normalDays+" • วันหยุด "+x.holidayDays+" • "+money(x.wagePerDaySatang)+" บาท/วัน • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),
+{ editingLog=x; values=listOf(x.technicianId.toString(),money(x.wagePerDaySatang),x.normalDays.toString(),x.holidayDays.toString(),money(x.additionalPaySatang),"");form=true }) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
                 }
             }
             if(financeMode) {
@@ -414,11 +420,33 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
                 val exp=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}/100
                 Text("รายรับ "+inc+" บาท | รายจ่าย "+exp+" บาท | คงเหลือ "+(inc-exp)+" บาท",color=Teal)
             }
+            if(reportMode) {
+                val income=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}
+                val expense=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}
+                val unpaid=logs.filter{!it.paid}.sumOf{(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang}
+                ReportLine("จำนวนลูกค้า",customers.size.toString()+" ราย")
+                ReportLine("ทีมช่างที่ใช้งาน",techs.size.toString()+" คน")
+                ReportLine("ใบงานทั้งหมด",jobs.size.toString()+" งาน")
+                ReportLine("รายรับสะสม",money(income)+" บาท")
+                ReportLine("รายจ่ายสะสม",money(expense)+" บาท")
+                ReportLine("ยอดคงเหลือ",money(income-expense)+" บาท")
+                ReportLine("ค่าแรงค้างจ่าย",money(unpaid)+" บาท")
+            }
+            if(settingsMode) {
+                ReportLine("ฐานข้อมูล","จัดเก็บในเครื่อง (Room)")
+                ReportLine("การทำงาน","ออฟไลน์")
+                ReportLine("บัญชีผู้ใช้","เจ้าของกิจการ")
+                Text("สำรองข้อมูลและซิงค์หลายอุปกรณ์ยังไม่เปิดใช้ในรุ่นนี้",color=Gold,fontSize=12.sp)
+            }
+            if(pricingMode) {
+                Text("คำนวณจากจำนวนแผง ต้นทุนอุปกรณ์ ค่าแรง และค่าใช้จ่ายอื่น",color=Muted)
+                Button(onClick={ values=List(6){""}; form=true },modifier=Modifier.fillMaxWidth()) { Text("เปิดเครื่องคำนวณราคา") }
+            }
         }
     }
     if(form) AlertDialog(
         onDismissRequest={form=false},
-        title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
+        title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null || editingLog!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
         text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             labels.forEachIndexed { i,label ->
                 OutlinedTextField(value=values[i],onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
@@ -433,7 +461,8 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
                         techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; dao.saveTechnician(TechnicianEntity(id=old?.id?:0,name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true,createdAt=old?.createdAt?:System.currentTimeMillis())) }
                         jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; val old=editingJob; dao.saveJob(JobEntity(id=old?.id?:0,jobCode=old?.jobCode?:"",customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]),status=old?.status?:"PENDING",createdAt=old?.createdAt?:System.currentTimeMillis())) }
                         financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; val old=editingFinance; val item=FinanceEntryEntity(id=old?.id?:0,kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]),entryDate=old?.entryDate?:System.currentTimeMillis(),createdAt=old?.createdAt?:System.currentTimeMillis()); if(old==null) dao.addFinanceEntry(item) else dao.updateFinanceEntry(item) }
-                        wageMode -> { val id=values[0].toLongOrNull(); if(id==null || amount(values[1])<=0) { message="กรอกรหัสช่างและค่าแรงให้ถูกต้อง"; return@launch }; dao.addWorkLog(WorkLogEntity(technicianId=id,workDate=System.currentTimeMillis(),wagePerDaySatang=amount(values[1]),normalDays=values[2].toDoubleOrNull()?:1.0,holidayDays=values[3].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[4]))) }
+                        wageMode -> { val id=values[0].toLongOrNull(); if(id==null || techs.none{it.id==id} || amount(values[1])<=0) { message="กรอกรหัสช่างที่มีอยู่และค่าแรงให้ถูกต้อง"; return@launch }; val old=editingLog; val item=WorkLogEntity(id=old?.id?:0,technicianId=id,workDate=old?.workDate?:System.currentTimeMillis(),wagePerDaySatang=amount(values[1]),normalDays=values[2].toDoubleOrNull()?:1.0,holidayDays=values[3].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[4]),paid=old?.paid?:false); if(old==null) dao.addWorkLog(item) else dao.updateWorkLog(item) }
+                        pricingMode -> { val panels=values[0].toDoubleOrNull()?:0.0; val perPanel=amount(values[1]); val extras=amount(values[2])+amount(values[3])+amount(values[4]); if(panels<=0 || perPanel<0) { message="กรอกจำนวนแผงและราคาให้ถูกต้อง"; return@launch }; message="ราคารวมประมาณ "+money((panels*perPanel).toLong()+extras)+" บาท"; return@launch }
                     }
                     form=false
                 } catch(e:Exception) { message=e.message ?: "บันทึกไม่สำเร็จ" }
@@ -442,6 +471,16 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
         dismissButton={ TextButton(onClick={form=false}) { Text("ยกเลิก") } }
     )
 }
+
+@Composable
+@Composable
+private fun ReportLine(label:String,value:String) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(NavyCard).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+        Text(label,color=Muted)
+        Text(value,color=White,fontWeight=FontWeight.Bold)
+    }
+}
+private fun money(satang:Long):String = String.format(java.util.Locale.US,"%,.2f",satang/100.0)
 
 @Composable
 private fun DataCard(title:String, subtitle:String, onEdit:(()->Unit)?, onDelete:()->Unit) {
