@@ -414,7 +414,7 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
                 if(wageMode) logs.forEach { x ->
                     val who=techs.firstOrNull { it.id==x.technicianId }?.name ?: ("ช่าง #"+x.technicianId)
                     DataCard(who,"วันปกติ "+x.normalDays+" • วันหยุด "+x.holidayDays+" • "+money(x.wagePerDaySatang)+" บาท/วัน • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),
-{ editingLog=x; values=listOf(x.technicianId.toString(),money(x.wagePerDaySatang),x.normalDays.toString(),x.holidayDays.toString(),money(x.additionalPaySatang),"");form=true }) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
+{ editingLog=x; values=listOf(x.technicianId.toString(),(x.wagePerDaySatang/100.0).toString(),x.normalDays.toString(),x.holidayDays.toString(),(x.additionalPaySatang/100.0).toString(),"");form=true }) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
                 }
             }
             if(financeMode) {
@@ -474,7 +474,6 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     )
 }
 
-@Composable
 @Composable
 private fun ReportLine(label:String,value:String) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(NavyCard).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween) {
