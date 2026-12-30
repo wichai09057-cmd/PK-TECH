@@ -6,7 +6,7 @@ This folder defines the first cloud database contract for PK TECH. It is a found
 
 1. Create a Supabase project in the business owner's account.
 2. Choose a strong database password and keep it private.
-3. Open **SQL Editor** and run `migrations/001_initial_schema.sql`.
+3. Open **SQL Editor** and run `migrations/001_initial_schema.sql`, then run `migrations/002_harden_technician_job_updates.sql`.
 4. In **Authentication → Providers**, enable Phone if the team will sign in with phone numbers. Configure an SMS provider and test delivery before inviting staff.
 5. In **Project Settings → API**, copy the Project URL and **publishable key** for Android configuration.
 
@@ -66,4 +66,4 @@ The current Android app has not yet implemented these cloud steps. Existing nume
 
 ## Current status
 
-Schema and initial RLS policies are committed. Supabase project provisioning, Auth user provisioning, Android SDK configuration, Room migration/outbox, background synchronization, conflict handling, Storage and end-to-end security tests are still pending.
+Schema and initial RLS policies plus technician job-update hardening are committed. The SQL migrations still need to be applied in the Supabase dashboard. Supabase Auth provisioning, Android SDK/auth integration, Room migration/outbox, background synchronization, conflict handling, Storage and end-to-end security tests are still pending.
