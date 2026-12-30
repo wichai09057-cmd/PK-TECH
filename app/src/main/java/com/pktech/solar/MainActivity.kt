@@ -1,107 +1,364 @@
 package com.pktech.solar
 
+import android.content.Context
 import android.os.Bundle
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+private val Navy = Color(0xFF081426)
+private val NavyCard = Color(0xFF11243B)
+private val Teal = Color(0xFF20C7A3)
+private val Gold = Color(0xFFFFC857)
+private val Muted = Color(0xFF9EB1C8)
+private val White = Color(0xFFF5F8FC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme()) { PkTechApp() } }
+        window.statusBarColor = android.graphics.Color.rgb(8, 20, 38)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 20, 38)
+        setContent { PkTechTheme { PkTechApp(this) } }
     }
 }
 
 @Composable
-private fun PkTechApp() {
-    var user by remember { mutableStateOf<String?>(null) }
-    var selected by remember { mutableStateOf<String?>(null) }
-    if (user == null) {
-        LoginScreen(onLogin = { name, pass -> if (name.isNotBlank() && pass.isNotBlank()) user = name })
-    } else if (selected != null) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF07162B)).padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { selected = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
-                Text(selected!!, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(24.dp))
-            Text("หน้านี้เป็นโครงสร้างเริ่มต้น ยังไม่ได้เชื่อมระบบบันทึกข้อมูลจริง", color = Color(0xFFB9D8EE))
-        }
-    } else {
-        HomeScreen(user!!, onOpen = { selected = it }, onLogout = { user = null })
-    }
-}
-
-@Composable
-private fun LoginScreen(onLogin: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.bg_login_pktech), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(0.55f))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xE6051A38)).border(2.dp, Color(0xFF29B6F6), RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("PK TECH", color = Color(0xFFFFD54F), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                OutlinedTextField(name, { name = it }, label = { Text("ชื่อผู้ใช้") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(pass, { pass = it }, label = { Text("รหัสผ่าน") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) } }, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (error) Text("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน", color = Color(0xFFFF8A80))
-                Button(onClick = { error = name.isBlank() || pass.isBlank(); if (!error) onLogin(name.trim(), pass) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
-                    Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.weight(0.25f))
-        }
-    }
-}
-
-@Composable
-private fun HomeScreen(user: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
-    val items = listOf(
-        "บริการติดตั้ง" to Icons.Default.SolarPower, "ประเมินราคา" to Icons.Default.Calculate,
-        "ติดตามงาน" to Icons.Default.Assignment, "ดูแลหลังการติดตั้ง" to Icons.Default.VerifiedUser,
-        "ทีมช่าง" to Icons.Default.Groups, "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet,
-        "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule
+private fun PkTechTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Teal, secondary = Gold, background = Navy,
+            surface = NavyCard, onPrimary = Navy, onBackground = White,
+            onSurface = White, error = Color(0xFFFF7777)
+        ),
+        content = content
     )
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07162B), Color(0xFF0B253A)))).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text("PKtech", color = Color(0xFFFFD54F), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold); Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFF4ADE80)) }
-            IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "ออกจากระบบ") }
+}
+
+private class LocalAuth(context: Context) {
+    private val prefs = context.getSharedPreferences("pktech_auth_v1", Context.MODE_PRIVATE)
+    fun isConfigured(): Boolean = prefs.getBoolean("configured", false)
+    fun username(): String = prefs.getString("username", "") ?: ""
+
+    fun createOwner(name: String, password: CharArray): Boolean {
+        if (name.isBlank() || password.size < 8 || isConfigured()) return false
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = derive(password, salt)
+        return prefs.edit()
+            .putString("username", name.trim())
+            .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+            .putBoolean("configured", true)
+            .apply().let { true }
+    }
+
+    fun verify(name: String, password: CharArray): Boolean {
+        if (!isConfigured() || !name.trim().equals(username(), ignoreCase = true)) return false
+        return try {
+            val salt = Base64.decode(prefs.getString("salt", "") ?: "", Base64.NO_WRAP)
+            val expected = Base64.decode(prefs.getString("hash", "") ?: "", Base64.NO_WRAP)
+            val actual = derive(password, salt)
+            java.security.MessageDigest.isEqual(expected, actual)
+        } catch (_: Exception) { false }
+    }
+
+    private fun derive(password: CharArray, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password, salt, 120_000, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally { spec.clearPassword() }
+    }
+}
+
+@Composable
+private fun PkTechApp(context: Context) {
+    val auth = remember { LocalAuth(context) }
+    var configured by remember { mutableStateOf(auth.isConfigured()) }
+    var signedIn by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf(auth.username()) }
+    var selected by remember { mutableStateOf<String?>(null) }
+
+    when {
+        !configured -> OwnerSetupScreen(
+            onCreate = { name, password ->
+                val ok = auth.createOwner(name, password)
+                password.fill('\u0000')
+                if (ok) { configured = true; username = auth.username(); true } else false
+            }
+        )
+        !signedIn -> LoginScreen(
+            savedUsername = auth.username(),
+            onLogin = { name, password ->
+                val ok = auth.verify(name, password)
+                password.fill('\u0000')
+                if (ok) { username = auth.username(); signedIn = true }
+                ok
+            }
+        )
+        selected != null -> DetailScreen(selected!!, onBack = { selected = null })
+        else -> DashboardScreen(
+            username = username,
+            onOpen = { selected = it },
+            onLogout = { signedIn = false; selected = null }
+        )
+    }
+}
+
+@Composable
+private fun BrandMark() {
+    Box(
+        Modifier.size(66.dp).clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Teal, Color(0xFF087E89)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Default.WbSunny, null, tint = Navy, modifier = Modifier.size(37.dp))
+    }
+}
+
+@Composable
+private fun OwnerSetupScreen(onCreate: (String, CharArray) -> Boolean) {
+    var name by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    AuthBackdrop {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp))
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            BrandMark()
+            Text("ตั้งค่าระบบครั้งแรก", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("สร้างบัญชีเจ้าของกิจการ", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("บัญชีนี้ใช้ดูแลระบบและจัดการข้อมูล PK TECH บนอุปกรณ์นี้", color = Muted, fontSize = 14.sp)
+            AuthField(name, { name = it }, "ชื่อผู้ใช้", Icons.Default.Person)
+            AuthField(password, { password = it }, "รหัสผ่าน (อย่างน้อย 8 ตัว)", Icons.Default.Lock, visible) {
+                visible = !visible
+            }
+            AuthField(confirm, { confirm = it }, "ยืนยันรหัสผ่าน", Icons.Default.VerifiedUser, visible)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
+            Button(
+                onClick = {
+                    error = when {
+                        name.isBlank() -> "กรุณากำหนดชื่อผู้ใช้"
+                        password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                        password != confirm -> "รหัสผ่านทั้งสองช่องไม่ตรงกัน"
+                        else -> if (onCreate(name, password.toCharArray())) "" else "ไม่สามารถสร้างบัญชีได้"
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(15.dp)
+            ) { Text("สร้างบัญชีและเริ่มใช้งาน", fontWeight = FontWeight.Bold) }
+            Text("ไม่ต้องใช้อีเมล • บัญชีเริ่มต้นมีสิทธิ์เจ้าของกิจการ", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun LoginScreen(savedUsername: String, onLogin: (String, CharArray) -> Boolean) {
+    var name by remember { mutableStateOf(savedUsername) }
+    var password by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    AuthBackdrop {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp))
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            BrandMark()
+            Text("PK TECH", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("ยินดีต้อนรับกลับ", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Text("เข้าสู่ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 14.sp)
+            AuthField(name, { name = it }, "ชื่อผู้ใช้", Icons.Default.Person)
+            AuthField(password, { password = it }, "รหัสผ่าน", Icons.Default.Lock, visible) {
+                visible = !visible
+            }
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
+            Button(
+                onClick = {
+                    val ok = onLogin(name, password.toCharArray())
+                    password = ""
+                    error = if (ok) "" else "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Login, null)
+                Spacer(Modifier.width(9.dp))
+                Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("ข้อมูลบัญชีจัดเก็บภายในอุปกรณ์นี้", color = Muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthBackdrop(content: @Composable ColumnScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF071323), Color(0xFF0C2740), Color(0xFF071323)))
+        ).padding(horizontal = 22.dp).systemBarsPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun AuthField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    passwordVisible: Boolean = false,
+    onVisibilityToggle: (() -> Unit)? = null
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, null, tint = Muted) },
+        trailingIcon = if (onVisibilityToggle != null) ({
+            IconButton(onClick = onVisibilityToggle) {
+                Icon(if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null)
+            }
+        }) else null,
+        visualTransformation = if (label.contains("รหัสผ่าน") && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = if (label.contains("รหัสผ่าน") || label.contains("ยืนยัน")) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Teal, unfocusedBorderColor = Color(0xFF38516B),
+            focusedLabelColor = Teal, cursorColor = Teal
+        )
+    )
+}
+
+private data class MenuItem(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+@Composable
+private fun DashboardScreen(username: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
+    val items = listOf(
+        MenuItem("งานติดตั้ง", "สร้างและติดตามใบงาน", Icons.Default.Assignment),
+        MenuItem("ประเมินราคา", "คำนวณราคาโครงการ", Icons.Default.Calculate),
+        MenuItem("ลูกค้า", "ข้อมูลและช่องทางติดต่อ", Icons.Default.People),
+        MenuItem("ทีมช่าง", "จัดการสมาชิกและสิทธิ์", Icons.Default.Groups),
+        MenuItem("รายรับ–รายจ่าย", "บัญชีและกระแสเงินสด", Icons.Default.AccountBalanceWallet),
+        MenuItem("ค่าแรงและเวลาทำงาน", "วันทำงาน วันหยุด และการจ่าย", Icons.Default.Schedule),
+        MenuItem("รายงาน", "สรุปผลการดำเนินงาน", Icons.Default.Analytics),
+        MenuItem("ตั้งค่าระบบ", "ความปลอดภัยและข้อมูล", Icons.Default.Settings)
+    )
+    Column(
+        Modifier.fillMaxSize().background(Navy).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("PK TECH", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("BUSINESS MANAGEMENT", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+            IconButton(onClick = onLogout, modifier = Modifier.clip(CircleShape).background(NavyCard)) {
+                Icon(Icons.Default.Logout, "ออกจากระบบ", tint = White)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Text("สวัสดี, $username", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("ภาพรวมการจัดการธุรกิจของคุณ", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
-        Text("ยินดีต้อนรับ $user", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(18.dp))
-        items.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF0E786F), Color(0xFF174C69)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ระบบบริหารงานครบวงจร", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text("โซลาร์เซลล์ • ระบบไฟฟ้า • ทีมช่าง", color = Color(0xFFD0F5EF), fontSize = 11.sp)
+            }
+            Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(42.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("เมนูการทำงาน", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        items.chunked(2).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { (label, icon) ->
-                    Column(Modifier.weight(1f).padding(bottom = 12.dp).height(132.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xCC0F2944)).border(1.dp, Color(0xFF40C4FF), RoundedCornerShape(18.dp)).clickable { onOpen(label) }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                        Icon(icon, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(32.dp))
-                        Text(label, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("แตะเพื่อเปิด", color = Color(0xFF40C4FF), fontSize = 11.sp); Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFF40C4FF)) }
+                rowItems.forEach { item ->
+                    Column(
+                        Modifier.weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp))
+                            .background(NavyCard).border(1.dp, Color(0xFF233B55), RoundedCornerShape(18.dp))
+                            .clickable { onOpen(item.title) }.padding(15.dp).heightIn(min = 112.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Icon(item.icon, null, tint = Teal, modifier = Modifier.size(28.dp))
+                        Column {
+                            Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(item.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
             }
+        }
+        Text("PK TECH • PROFESSIONAL WORKSPACE", color = Color(0xFF647991), fontSize = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun DetailScreen(title: String, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = White) }
+            Text(title, color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(18.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(NavyCard).padding(20.dp)) {
+            Icon(Icons.Default.Construction, null, tint = Teal, modifier = Modifier.size(34.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(title, color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Text("ส่วนติดต่อได้รับการปรับรูปแบบใหม่แล้ว ขั้นตอนถัดไปคือเชื่อมเมนูนี้กับฐานข้อมูลและสิทธิ์ผู้ใช้งานจริง", color = Muted, fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
 }
