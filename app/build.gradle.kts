@@ -20,7 +20,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    defaultConfig {
+        buildConfigField("String", "SUPABASE_URL", "\"https://xvpgmfuymjpcehktzrft.supabase.co\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_xVXBFtvZyiAl-7XrihC_DQ_qTTZg7PR\"")
+    }
 }
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
