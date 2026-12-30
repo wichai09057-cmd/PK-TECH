@@ -2,19 +2,35 @@ package com.pktech.app
 
 import android.content.Context
 import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -85,101 +101,119 @@ object AuthStore {
 
 @Composable
 fun AuthScreen(context: Context, onAuthenticated: (PkSession) -> Unit) {
-    var setup by remember { mutableStateOf(!AuthStore.hasOwner(context)) }
+    val setup = remember { !AuthStore.hasOwner(context) }
+    var error by remember { mutableStateOf<String?>(null) }
+    PkTechLoginScreen(
+        errorMessage = error,
+        setupMode = setup,
+        onLoginClick = { username, password ->
+            error = when {
+                username.isBlank() -> "กรุณากรอกชื่อผู้ใช้"
+                password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                setup -> {
+                    if (AuthStore.createOwner(context, username, password, true)) {
+                        AuthStore.current(context)?.let(onAuthenticated)
+                        null
+                    } else "ไม่สามารถสร้างบัญชีเจ้าของกิจการได้ กรุณาลองอีกครั้ง"
+                }
+                else -> {
+                    val session = AuthStore.login(context, username, password, true)
+                    if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
+                    else { onAuthenticated(session); null }
+                }
+            }
+        }
+    )
+}
+
+@Composable
+fun PkTechLoginScreen(
+    onLoginClick: (username: String, password: String) -> Unit,
+    errorMessage: String? = null,
+    setupMode: Boolean = false
+) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(false) }
-    var rememberLogin by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf("") }
-    val cyan = Color(0xFF38E8FF)
-    val gold = Color(0xFFFFD33D)
-    val green = Color(0xFF12C928)
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF9FEFFF),
-        focusedLabelColor = Color(0xFF06245D), unfocusedLabelColor = Color(0xFF17335C),
-        focusedTextColor = Color(0xFF06245D), unfocusedTextColor = Color(0xFF06245D),
-        cursorColor = green, focusedContainerColor = Color(0xFFF8FBFF),
-        unfocusedContainerColor = Color(0xFFF8FBFF)
-    )
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF031746))) {
-        val compact = maxHeight < 760.dp
+    var passwordVisible by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.pk_tech_bg),
+            contentDescription = "PK TECH Login Background",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(Modifier.fillMaxSize().background(Color(0x55031832)))
         Column(
-            Modifier.fillMaxWidth().height(if (compact) maxHeight * .34f else maxHeight * .38f)
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF087BEA), Color(0xFF00B9F2), Color(0xFF063B91))))
-                .padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("☀", color = gold, style = MaterialTheme.typography.displayLarge)
-            Text("PK TECH", color = Color.White, style = MaterialTheme.typography.displayMedium.copy(
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
-            Text("โซล่าเซลล์ และไฟฟ้า", color = gold, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
-            Text("ให้คำปรึกษา บริการติดตั้งและดูแลหลังการติดตั้ง",
-                color = Color.White, textAlign = TextAlign.Center)
-            Text("▰  ▰  ▰  ▰  ▰", color = cyan)
-        }
-        Column(
-            Modifier.fillMaxSize().padding(top = if (compact) maxHeight * .30f else maxHeight * .34f)
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF062D78), Color(0xFF031746))),
-                    RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp))
-                .verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 11.dp)
-        ) {
-            Text("ยินดีต้อนรับ", color = Color.White,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
-            Text("เข้าสู่ระบบจัดการงาน PK TECH", color = Color.White,
-                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            OutlinedTextField(username, { username = it; error = "" },
-                label = { Text("ชื่อผู้ใช้งาน") }, placeholder = { Text("กรอกชื่อผู้ใช้งาน") },
-                leadingIcon = { Text("👤") }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
-                shape = RoundedCornerShape(24.dp), colors = fieldColors)
-            OutlinedTextField(password, { password = it; error = "" },
-                label = { Text("รหัสผ่าน") }, placeholder = { Text("กรอกรหัสผ่าน") },
-                leadingIcon = { Text("🔒") }, singleLine = true,
-                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = { TextButton(onClick = { visible = !visible }) {
-                    Text(if (visible) "ซ่อน" else "แสดง", color = Color(0xFF06245D))
-                } }, modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp),
-                shape = RoundedCornerShape(24.dp), colors = fieldColors)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(rememberLogin, { rememberLogin = it },
-                    colors = CheckboxDefaults.colors(checkedColor = green))
-                Text("จดจำการเข้าสู่ระบบ", color = Color.White)
-            }
-            if (error.isNotBlank()) Text(error, color = Color(0xFFFFB9AE), textAlign = TextAlign.Center)
-            Button(onClick = {
-                error = when {
-                    username.isBlank() -> "กรุณากรอกชื่อผู้ใช้งาน"
-                    password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                    setup && AuthStore.createOwner(context, username, password, rememberLogin) -> {
-                        AuthStore.current(context)?.let(onAuthenticated); ""
-                    }
-                    setup -> "ไม่สามารถเริ่มต้นบัญชีได้ กรุณาลองอีกครั้ง"
-                    else -> {
-                        val session = AuthStore.login(context, username, password, rememberLogin)
-                        if (session == null) "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
-                        else { onAuthenticated(session); "" }
+            Spacer(Modifier.height(112.dp))
+            Column(
+                Modifier.fillMaxWidth()
+                    .shadow(16.dp, RoundedCornerShape(22.dp), ambientColor = Color(0xFF00B0FF), spotColor = Color(0xFF00E5FF))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xE6061C3B))
+                    .border(2.dp, Brush.verticalGradient(listOf(Color(0xFF40C4FF), Color(0xFF0091EA))), RoundedCornerShape(22.dp))
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(if (setupMode) "สร้างบัญชีเจ้าของกิจการ" else "เข้าสู่ระบบ PK TECH",
+                    color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = username, onValueChange = { username = it },
+                    placeholder = { Text("ชื่อผู้ใช้", color = Color(0xFFE3F2FD), fontSize = 16.sp) },
+                    leadingIcon = { Icon(Icons.Default.Person, null, tint = Color.White) },
+                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xE60A2447), unfocusedContainerColor = Color(0xD90A2447),
+                        focusedBorderColor = Color(0xFF40C4FF), unfocusedBorderColor = Color(0xFF29B6F6),
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        cursorColor = Color(0xFF76FF03)
+                    ), modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    placeholder = { Text("รหัสผ่าน", color = Color(0xFFE3F2FD), fontSize = 16.sp) },
+                    leadingIcon = { Icon(Icons.Default.Lock, null, tint = Color.White) },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                if (passwordVisible) "ซ่อนรหัสผ่าน" else "แสดงรหัสผ่าน", tint = Color.White)
+                        }
+                    },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xE60A2447), unfocusedContainerColor = Color(0xD90A2447),
+                        focusedBorderColor = Color(0xFF40C4FF), unfocusedBorderColor = Color(0xFF29B6F6),
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        cursorColor = Color(0xFF76FF03)
+                    ), modifier = Modifier.fillMaxWidth()
+                )
+                if (!errorMessage.isNullOrBlank()) {
+                    Text(errorMessage, color = Color(0xFFFF8A80), fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                Button(
+                    onClick = { onLoginClick(username.trim(), password) },
+                    enabled = username.isNotBlank() && password.length >= 8,
+                    contentPadding = PaddingValues(0.dp), shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
+                        disabledContainerColor = Color(0xFF31588E)),
+                    modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(28.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF76FF03), Color(0xFF1B9E00))))
+                        .border(1.5.dp, Color(0xFFB2FF59), RoundedCornerShape(28.dp))
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Login, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        Text(if (setupMode) "สร้างบัญชีและเข้าสู่ระบบ" else "เข้าสู่ระบบ",
+                            color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-            }, enabled = username.isNotBlank() && password.length >= 8,
-                modifier = Modifier.fillMaxWidth().height(74.dp),
-                shape = RoundedCornerShape(40.dp),
-                border = androidx.compose.foundation.BorderStroke(3.dp, gold),
-                colors = ButtonDefaults.buttonColors(containerColor = green,
-                    contentColor = Color.White, disabledContainerColor = Color(0xFF31588E))) {
-                Text(if (setup) "➜  สร้างบัญชีและเข้าสู่ระบบ" else "➜  เข้าสู่ระบบ",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
+                Text("ระบบล็อกอินออฟไลน์ • ไม่ต้องใช้อีเมล", color = Color(0xFFD8F4FF), fontSize = 12.sp)
             }
-            Text("ระบบล็อกอินออฟไลน์ • ไม่ต้องใช้อีเมล", color = Color(0xFFD8F4FF))
         }
     }
 }
