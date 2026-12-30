@@ -358,6 +358,10 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     val entries by dao.observeFinanceEntries().collectAsState(initial = emptyList())
     val logs by dao.observeWorkLogs().collectAsState(initial = emptyList())
     var form by remember { mutableStateOf(false) }
+    var editingCustomer by remember { mutableStateOf<CustomerEntity?>(null) }
+    var editingTech by remember { mutableStateOf<TechnicianEntity?>(null) }
+    var editingJob by remember { mutableStateOf<JobEntity?>(null) }
+    var editingFinance by remember { mutableStateOf<FinanceEntryEntity?>(null) }
     var values by remember { mutableStateOf(List(6) { "" }) }
     var message by remember { mutableStateOf("") }
     val customerMode = title == "ลูกค้า"
@@ -383,22 +387,22 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
         if (!supported) {
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
         } else {
-            Button(onClick={ values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
+            Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
             }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(customerMode) customers.forEach { x ->
-                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }) { scope.launch { dao.deleteCustomer(x) } }
+                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ editingCustomer=x; editingTech=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }) { scope.launch { dao.deleteCustomer(x) } }
                 }
                 if(techMode) techs.forEach { x ->
-                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",null) { scope.launch { dao.deactivateTechnician(x.id) } }
+                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",{ editingTech=x; editingCustomer=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.lineId,x.role,(x.dailyWageSatang/100).toString(),"");form=true }) { scope.launch { dao.deactivateTechnician(x.id) } }
                 }
                 if(jobMode) jobs.forEach { x ->
-                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,null) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
+                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,{ editingJob=x; editingCustomer=null; editingTech=null; editingFinance=null; values=listOf(x.customerName,x.customerPhone,x.siteAddress,x.description,(x.quotedAmountSatang/100).toString(),"");form=true }) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
                 }
                 if(financeMode) entries.forEach { x ->
-                    DataCard((if(x.kind=="INCOME") "รายรับ " else "รายจ่าย ")+x.category,x.description+" • "+(x.amountSatang/100)+" บาท",null) { scope.launch { dao.deleteFinanceEntry(x) } }
+                    DataCard((if(x.kind=="INCOME") "รายรับ " else "รายจ่าย ")+x.category,x.description+" • "+(x.amountSatang/100)+" บาท",{ editingFinance=x; editingCustomer=null; editingTech=null; editingJob=null; values=listOf(x.category,(x.amountSatang/100).toString(),if(x.kind=="EXPENSE") "รายจ่าย" else "รายรับ",x.description,"","");form=true }) { scope.launch { dao.deleteFinanceEntry(x) } }
                 }
                 if(wageMode) logs.forEach { x ->
                     val who=techs.firstOrNull { it.id==x.technicianId }?.name ?: ("ช่าง #"+x.technicianId)
@@ -414,7 +418,7 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     }
     if(form) AlertDialog(
         onDismissRequest={form=false},
-        title={Text("เพิ่มข้อมูล"+title)},
+        title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
         text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             labels.forEachIndexed { i,label ->
                 OutlinedTextField(value=values[i],onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
@@ -425,10 +429,10 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
             scope.launch {
                 try {
                     when {
-                        customerMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อลูกค้า"; return@launch }; dao.saveCustomer(CustomerEntity(name=values[0],phone=values[1],address=values[2],notes=values[3])) }
-                        techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; dao.saveTechnician(TechnicianEntity(name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]))) }
-                        jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; dao.saveJob(JobEntity(customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]))) }
-                        financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; dao.addFinanceEntry(FinanceEntryEntity(kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]))) }
+                        customerMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อลูกค้า"; return@launch }; val old=editingCustomer; dao.saveCustomer(CustomerEntity(id=old?.id?:0,name=values[0],phone=values[1],address=values[2],notes=values[3],createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; dao.saveTechnician(TechnicianEntity(id=old?.id?:0,name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true,createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; val old=editingJob; dao.saveJob(JobEntity(id=old?.id?:0,jobCode=old?.jobCode?:"",customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]),status=old?.status?:"PENDING",createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; val old=editingFinance; val item=FinanceEntryEntity(id=old?.id?:0,kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]),entryDate=old?.entryDate?:System.currentTimeMillis(),createdAt=old?.createdAt?:System.currentTimeMillis()); if(old==null) dao.addFinanceEntry(item) else dao.updateFinanceEntry(item) }
                         wageMode -> { val id=values[0].toLongOrNull(); if(id==null || amount(values[1])<=0) { message="กรอกรหัสช่างและค่าแรงให้ถูกต้อง"; return@launch }; dao.addWorkLog(WorkLogEntity(technicianId=id,workDate=System.currentTimeMillis(),wagePerDaySatang=amount(values[1]),normalDays=values[2].toDoubleOrNull()?:1.0,holidayDays=values[3].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[4]))) }
                     }
                     form=false
