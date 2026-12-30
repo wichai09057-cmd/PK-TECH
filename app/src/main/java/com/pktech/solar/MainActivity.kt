@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.sp
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
+import com.pktech.solar.data.*
 
 private val Navy = Color(0xFF081426)
 private val NavyCard = Color(0xFF11243B)
@@ -124,7 +127,7 @@ private fun PkTechApp(context: Context) {
                 ok
             }
         )
-        selected != null -> DetailScreen(selected!!, onBack = { selected = null })
+        selected != null -> DetailScreen(selected!!, context, onBack = { selected = null })
         else -> DashboardScreen(
             username = username,
             onOpen = { selected = it },
@@ -346,19 +349,102 @@ private fun DashboardScreen(username: String, onOpen: (String) -> Unit, onLogout
 }
 
 @Composable
-private fun DetailScreen(title: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(18.dp)) {
+private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
+    val dao = remember { PkTechDatabase.get(context).dao() }
+    val scope = rememberCoroutineScope()
+    val customers by dao.observeCustomers().collectAsState(initial = emptyList())
+    val techs by dao.observeTechnicians().collectAsState(initial = emptyList())
+    val jobs by dao.observeJobs().collectAsState(initial = emptyList())
+    val entries by dao.observeFinanceEntries().collectAsState(initial = emptyList())
+    val logs by dao.observeWorkLogs().collectAsState(initial = emptyList())
+    var form by remember { mutableStateOf(false) }
+    var values by remember { mutableStateOf(List(6) { "" }) }
+    var message by remember { mutableStateOf("") }
+    val customerMode = title == "ลูกค้า"
+    val techMode = title == "ทีมช่าง"
+    val jobMode = title == "งานติดตั้ง"
+    val financeMode = title == "รายรับ–รายจ่าย"
+    val wageMode = title == "ค่าแรงและเวลาทำงาน"
+    val supported = customerMode || techMode || jobMode || financeMode || wageMode
+    val labels = when {
+        customerMode -> listOf("ชื่อลูกค้า","เบอร์โทร","ที่อยู่หน้างาน","หมายเหตุ")
+        techMode -> listOf("ชื่อช่าง","เบอร์โทร","LINE ID","ตำแหน่ง","ค่าแรงต่อวัน (บาท)")
+        jobMode -> listOf("ชื่อลูกค้า/ชื่องาน","เบอร์โทร","สถานที่ติดตั้ง","รายละเอียด","ราคาประเมิน (บาท)")
+        financeMode -> listOf("หมวดรายการ","จำนวนเงิน (บาท)","ประเภทรายการ: รายรับ/รายจ่าย","รายละเอียด")
+        wageMode -> listOf("รหัสช่างจากทีมช่าง","ค่าแรงต่อวัน (บาท)","วันทำงาน","วันหยุด","เงินเพิ่ม (บาท)")
+        else -> emptyList()
+    }
+    fun amount(v: String) = ((v.toDoubleOrNull() ?: 0.0) * 100).toLong()
+    Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = White) }
-            Text(title, color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick=onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=White) }
+            Text(title,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold)
         }
-        Spacer(Modifier.height(18.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(NavyCard).padding(20.dp)) {
-            Icon(Icons.Default.Construction, null, tint = Teal, modifier = Modifier.size(34.dp))
-            Spacer(Modifier.height(12.dp))
-            Text(title, color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(7.dp))
-            Text("ส่วนติดต่อได้รับการปรับรูปแบบใหม่แล้ว ขั้นตอนถัดไปคือเชื่อมเมนูนี้กับฐานข้อมูลและสิทธิ์ผู้ใช้งานจริง", color = Muted, fontSize = 13.sp, lineHeight = 20.sp)
+        if (!supported) {
+            Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
+        } else {
+            Button(onClick={ values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(customerMode) customers.forEach { x ->
+                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }) { scope.launch { dao.deleteCustomer(x) } }
+                }
+                if(techMode) techs.forEach { x ->
+                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",null) { scope.launch { dao.deactivateTechnician(x.id) } }
+                }
+                if(jobMode) jobs.forEach { x ->
+                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,null) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
+                }
+                if(financeMode) entries.forEach { x ->
+                    DataCard((if(x.kind=="INCOME") "รายรับ " else "รายจ่าย ")+x.category,x.description+" • "+(x.amountSatang/100)+" บาท",null) { scope.launch { dao.deleteFinanceEntry(x) } }
+                }
+                if(wageMode) logs.forEach { x ->
+                    val who=techs.firstOrNull { it.id==x.technicianId }?.name ?: ("ช่าง #"+x.technicianId)
+                    DataCard(who,"วันปกติ "+x.normalDays+" • วันหยุด "+x.holidayDays+" • "+(x.wagePerDaySatang/100)+" บาท/วัน • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),null) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
+                }
+            }
+            if(financeMode) {
+                val inc=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}/100
+                val exp=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}/100
+                Text("รายรับ "+inc+" บาท | รายจ่าย "+exp+" บาท | คงเหลือ "+(inc-exp)+" บาท",color=Teal)
+            }
         }
     }
+    if(form) AlertDialog(
+        onDismissRequest={form=false},
+        title={Text("เพิ่มข้อมูล"+title)},
+        text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            labels.forEachIndexed { i,label ->
+                OutlinedTextField(value=values[i],onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
+            }
+            if(message.isNotBlank()) Text(message,color=Color(0xFFFF7777))
+        }},
+        confirmButton={ TextButton(onClick={
+            scope.launch {
+                try {
+                    when {
+                        customerMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อลูกค้า"; return@launch }; dao.saveCustomer(CustomerEntity(name=values[0],phone=values[1],address=values[2],notes=values[3])) }
+                        techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; dao.saveTechnician(TechnicianEntity(name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]))) }
+                        jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; dao.saveJob(JobEntity(customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]))) }
+                        financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; dao.addFinanceEntry(FinanceEntryEntity(kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]))) }
+                        wageMode -> { val id=values[0].toLongOrNull(); if(id==null || amount(values[1])<=0) { message="กรอกรหัสช่างและค่าแรงให้ถูกต้อง"; return@launch }; dao.addWorkLog(WorkLogEntity(technicianId=id,workDate=System.currentTimeMillis(),wagePerDaySatang=amount(values[1]),normalDays=values[2].toDoubleOrNull()?:1.0,holidayDays=values[3].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[4]))) }
+                    }
+                    form=false
+                } catch(e:Exception) { message=e.message ?: "บันทึกไม่สำเร็จ" }
+            }
+        }) { Text("บันทึก") } },
+        dismissButton={ TextButton(onClick={form=false}) { Text("ยกเลิก") } }
+    )
 }
+
+@Composable
+private fun DataCard(title:String, subtitle:String, onEdit:(()->Unit)?, onDelete:()->Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Text(title,color=White,fontWeight=FontWeight.Bold); Text(subtitle,color=Muted,fontSize=12.sp) }
+        if(onEdit!=null) IconButton(onClick=onEdit) { Icon(Icons.Default.Edit,null,tint=Teal) }
+        IconButton(onClick=onDelete) { Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7777)) }
+    }
+}
+
