@@ -2,75 +2,32 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
 }
-
 android {
-    namespace = "com.pktech.app"
+    namespace = "com.pktech.solar"
     compileSdk = 35
-
     defaultConfig {
-        applicationId = "com.pktech.app"
-        minSdk = 26
+        applicationId = "com.pktech.solar"
+        minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 1
+        versionName = "1.0"
     }
-
-    flavorDimensions += "loginTheme"
-    productFlavors {
-        create("emerald") {
-            dimension = "loginTheme"
-            applicationIdSuffix = ".emerald"
-            versionNameSuffix = "-emerald"
-            buildConfigField("String", "LOGIN_THEME", "\"emerald\"")
-        }
-        create("gold") {
-            dimension = "loginTheme"
-            applicationIdSuffix = ".gold"
-            versionNameSuffix = "-gold"
-            buildConfigField("String", "LOGIN_THEME", "\"gold\"")
-        }
-        create("ocean") {
-            dimension = "loginTheme"
-            applicationIdSuffix = ".ocean"
-            versionNameSuffix = "-ocean"
-            buildConfigField("String", "LOGIN_THEME", "\"ocean\"")
-        }
-    }
-
-    buildFeatures {
-        buildConfig = true
-        compose = true
-    }
-
+    buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures { compose = true }
 }
-
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.activity:activity-compose:1.9.3")
+    val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
+    implementation(composeBom)
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-compose:1.9.1")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
-
-    implementation("androidx.work:work-runtime-ktx:2.10.0")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
-    debugImplementation("androidx.compose.ui:ui-tooling")
 }
