@@ -151,6 +151,9 @@ interface PkTechDao {
     @Update
     suspend fun updateWorkLog(item: WorkLogEntity)
 
+    @Delete
+    suspend fun deleteWorkLog(item: WorkLogEntity)
+
     @Query("UPDATE work_logs SET paid = :paid WHERE id = :id")
     suspend fun setWorkLogPaid(id: Long, paid: Boolean)
 
