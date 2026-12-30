@@ -392,8 +392,10 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
         if (!supported) {
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
         } else {
-            Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
+            if(customerMode || techMode || jobMode || financeMode || wageMode) {
+                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
+                }
             }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -440,7 +442,7 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
             }
             if(pricingMode) {
                 Text("คำนวณจากจำนวนแผง ต้นทุนอุปกรณ์ ค่าแรง และค่าใช้จ่ายอื่น",color=Muted)
-                Button(onClick={ values=List(6){""}; form=true },modifier=Modifier.fillMaxWidth()) { Text("เปิดเครื่องคำนวณราคา") }
+                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) { Text("เปิดเครื่องคำนวณราคา") }
             }
         }
     }
