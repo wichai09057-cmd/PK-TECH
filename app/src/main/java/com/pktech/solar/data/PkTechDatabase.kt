@@ -133,6 +133,9 @@ interface PkTechDao {
     @Insert
     suspend fun addFinanceEntry(item: FinanceEntryEntity): Long
 
+    @Update
+    suspend fun updateFinanceEntry(item: FinanceEntryEntity)
+
     @Delete
     suspend fun deleteFinanceEntry(item: FinanceEntryEntity)
 
