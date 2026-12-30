@@ -1,6 +1,8 @@
 package com.pktech.solar
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
@@ -139,11 +141,18 @@ private fun PkTechApp(context: Context) {
 @Composable
 private fun BrandMark() {
     Box(
-        Modifier.size(66.dp).clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Teal, Color(0xFF087E89)))),
+        Modifier.size(82.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF25D6B0), Color(0xFF087E89), Color(0xFF123B59))))
+            .border(1.dp, Color(0xFF65E6D0), RoundedCornerShape(24.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Default.WbSunny, null, tint = Navy, modifier = Modifier.size(37.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(18.dp))
+                Text("PK", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+            }
+            Text("TECH", color = White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+        }
     }
 }
 
@@ -203,10 +212,10 @@ private fun LoginScreen(savedUsername: String, onLogin: (String, CharArray) -> B
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            BrandMark()
-            Text("PK TECH", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("ยินดีต้อนรับกลับ", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-            Text("เข้าสู่ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 14.sp)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BrandMark() }
+            Text("PK TECH", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("ยินดีต้อนรับกลับ", color = White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             AuthField(name, { name = it }, "ชื่อผู้ใช้", Icons.Default.Person)
             AuthField(password, { password = it }, "รหัสผ่าน", Icons.Default.Lock, visible) {
                 visible = !visible
@@ -400,13 +409,13 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(customerMode) customers.forEach { x ->
-                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ editingCustomer=x; editingTech=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }) { scope.launch { dao.deleteCustomer(x) } }
+                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ editingCustomer=x; editingTech=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }, phone=x.phone, context=context) { scope.launch { dao.deleteCustomer(x) } }
                 }
                 if(techMode) techs.forEach { x ->
-                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",{ editingTech=x; editingCustomer=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.lineId,x.role,(x.dailyWageSatang/100).toString(),"");form=true }) { scope.launch { dao.deactivateTechnician(x.id) } }
+                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",{ editingTech=x; editingCustomer=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.lineId,x.role,(x.dailyWageSatang/100).toString(),"");form=true }, phone=x.phone, lineId=x.lineId, context=context) { scope.launch { dao.deactivateTechnician(x.id) } }
                 }
                 if(jobMode) jobs.forEach { x ->
-                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,{ editingJob=x; editingCustomer=null; editingTech=null; editingFinance=null; values=listOf(x.customerName,x.customerPhone,x.siteAddress,x.description,(x.quotedAmountSatang/100).toString(),"");form=true }) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
+                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,{ editingJob=x; editingCustomer=null; editingTech=null; editingFinance=null; values=listOf(x.customerName,x.customerPhone,x.siteAddress,x.description,(x.quotedAmountSatang/100).toString(),"");form=true }, phone=x.customerPhone, context=context) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
                 }
                 if(financeMode) entries.forEach { x ->
                     DataCard((if(x.kind=="INCOME") "รายรับ " else "รายจ่าย ")+x.category,x.description+" • "+(x.amountSatang/100)+" บาท",{ editingFinance=x; editingCustomer=null; editingTech=null; editingJob=null; values=listOf(x.category,(x.amountSatang/100).toString(),if(x.kind=="EXPENSE") "รายจ่าย" else "รายรับ",x.description,"","");form=true }) { scope.launch { dao.deleteFinanceEntry(x) } }
@@ -483,10 +492,53 @@ private fun ReportLine(label:String,value:String) {
 }
 private fun money(satang:Long):String = String.format(java.util.Locale.US,"%,.2f",satang/100.0)
 
+private fun dialNumber(context: Context, phone: String) {
+    val clean = phone.trim()
+    if (clean.isBlank()) return
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(clean)))) }
+}
+
+private fun openLine(context: Context, lineId: String) {
+    val clean = lineId.trim().removePrefix("@")
+    if (clean.isBlank()) return
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://line.me/R/ti/p/~" + Uri.encode(clean))))
+    }
+}
+
 @Composable
-private fun DataCard(title:String, subtitle:String, onEdit:(()->Unit)?, onDelete:()->Unit) {
+private fun DataCard(
+    title:String,
+    subtitle:String,
+    onEdit:(()->Unit)?,
+    onDelete:()->Unit,
+    phone:String? = null,
+    lineId:String? = null,
+    context:Context? = null
+) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(title,color=White,fontWeight=FontWeight.Bold); Text(subtitle,color=Muted,fontSize=12.sp) }
+        Column(Modifier.weight(1f)) {
+            Text(title,color=White,fontWeight=FontWeight.Bold)
+            Text(subtitle,color=Muted,fontSize=12.sp)
+            if (context != null && ((!phone.isNullOrBlank()) || (!lineId.isNullOrBlank()))) {
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp), modifier=Modifier.padding(top=7.dp)) {
+                    if (!phone.isNullOrBlank()) {
+                        TextButton(onClick={ dialNumber(context, phone) }, contentPadding=PaddingValues(horizontal=8.dp, vertical=0.dp)) {
+                            Icon(Icons.Default.Call,null,tint=Teal,modifier=Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("โทร",fontSize=11.sp)
+                        }
+                    }
+                    if (!lineId.isNullOrBlank()) {
+                        TextButton(onClick={ openLine(context, lineId) }, contentPadding=PaddingValues(horizontal=8.dp, vertical=0.dp)) {
+                            Icon(Icons.Default.Chat,null,tint=Color(0xFF42D66B),modifier=Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("เปิด LINE",fontSize=11.sp)
+                        }
+                    }
+                }
+            }
+        }
         if(onEdit!=null) IconButton(onClick=onEdit) { Icon(Icons.Default.Edit,null,tint=Teal) }
         IconButton(onClick=onDelete) { Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7777)) }
     }
