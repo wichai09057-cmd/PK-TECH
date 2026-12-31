@@ -57,7 +57,7 @@ class SupabaseCloudClient(private val session: AuthSession) {
     }
 
     fun checkConnection(): Boolean {
-        select("organizations", mapOf("id" to "eq.${session.organizationId}"))
+        select("profiles", mapOf("id" to "eq.${session.userId}"))
         return true
     }
 
@@ -94,7 +94,7 @@ class SupabaseCloudClient(private val session: AuthSession) {
     }
 
     private fun requireSafeTable(table: String) {
-        require(table in setOf("customers", "technicians", "jobs", "finance_entries", "work_logs", "job_events", "organizations")) {
+        require(table in setOf("customers", "technicians", "jobs", "finance_entries", "work_logs", "job_events", "profiles")) {
             "ไม่อนุญาตให้เข้าถึงตารางนี้"
         }
     }
