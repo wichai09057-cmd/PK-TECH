@@ -136,14 +136,22 @@ private fun PkTechApp(context: Context) {
             CircularProgressIndicator(color = Teal)
             Text("กำลังตรวจสอบเซสชันที่ปลอดภัย...", color = Muted, fontSize = 13.sp)
         }
-        session == null -> LoginScreen(onLogin = { identifier, password, useEmail ->
-            val result = withContext(Dispatchers.IO) {
-                if (useEmail) SupabaseAuth.signInWithEmail(identifier, password)
-                else SupabaseAuth.signInWithPhone(identifier, password)
+        session == null -> LoginScreen(
+            onLogin = { identifier, password, useEmail ->
+                val result = withContext(Dispatchers.IO) {
+                    if (useEmail) SupabaseAuth.signInWithEmail(identifier, password)
+                    else SupabaseAuth.signInWithPhone(identifier, password)
+                }
+                withContext(Dispatchers.IO) { sessionStore.save(result) }
+                session = result
+            },
+            onRegister = { identifier, password, useEmail, fullName ->
+                withContext(Dispatchers.IO) {
+                    if (useEmail) SupabaseAuth.registerWithEmail(identifier, password, fullName)
+                    else SupabaseAuth.registerWithPhone(identifier, password, fullName)
+                }
             }
-            withContext(Dispatchers.IO) { sessionStore.save(result) }
-            session = result
-        })
+        )
         selected != null -> DetailScreen(selected!!, context, session!!, onBack = { selected = null })
         else -> DashboardScreen(
             username = session!!.displayName,
@@ -219,43 +227,69 @@ private fun OwnerSetupScreen(onCreate: (String, CharArray) -> Boolean) {
 }
 
 @Composable
-private fun LoginScreen(onLogin: suspend (String, String, Boolean) -> Unit) {
+private fun LoginScreen(
+    onLogin: suspend (String, String, Boolean) -> Unit,
+    onRegister: suspend (String, String, Boolean, String) -> Unit
+) {
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
     var useEmail by remember { mutableStateOf(false) }
+    var registering by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AuthBackdrop {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BrandMark() }
             Text("PK TECH", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text("ยินดีต้อนรับกลับ", color = White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text(if (registering) "สมัครสมาชิก" else "ยินดีต้อนรับกลับ", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text(if (registering) "ส่งข้อมูลให้เจ้าของกิจการตรวจสอบและอนุมัติ" else "ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
-                else OutlinedButton(onClick = { useEmail = false; identifier = ""; error = "" }, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
+                else OutlinedButton(onClick = { useEmail = false; identifier = ""; error = ""; notice = "" }, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
                 if (useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("อีเมล") }
-                else OutlinedButton(onClick = { useEmail = true; identifier = ""; error = "" }, modifier = Modifier.weight(1f)) { Text("อีเมล") }
+                else OutlinedButton(onClick = { useEmail = true; identifier = ""; error = ""; notice = "" }, modifier = Modifier.weight(1f)) { Text("อีเมล") }
             }
+            if (registering) AuthField(fullName, { fullName = it }, "ชื่อ–นามสกุล", Icons.Default.Person)
             AuthField(identifier, { identifier = it }, if (useEmail) "อีเมล" else "เบอร์โทรศัพท์", if (useEmail) Icons.Default.Email else Icons.Default.Phone)
-            AuthField(password, { password = it }, "รหัสผ่าน", Icons.Default.Lock, visible) { visible = !visible }
+            AuthField(password, { password = it }, if (registering) "กำหนดรหัสผ่าน (อย่างน้อย 8 ตัว)" else "รหัสผ่าน", Icons.Default.Lock, visible) { visible = !visible }
             if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
+            if (notice.isNotBlank()) Text(notice, color = Teal, fontSize = 13.sp)
             Button(enabled = !loading, onClick = {
-                if (identifier.isBlank() || password.isBlank()) error = "กรุณากรอกข้อมูลเข้าสู่ระบบให้ครบ"
-                else { loading = true; error = ""; scope.launch {
-                    try { onLogin(identifier.trim(), password, useEmail) }
-                    catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
-                    finally { loading = false; password = "" }
-                } }
+                when {
+                    identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
+                    registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
+                    registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                    else -> {
+                        loading = true; error = ""; notice = ""
+                        scope.launch {
+                            try {
+                                if (registering) {
+                                    onRegister(identifier.trim(), password, useEmail, fullName.trim())
+                                    notice = "ส่งคำขอสมัครแล้ว บัญชีจะยังเข้าใช้งานไม่ได้จนกว่าเจ้าของกิจการจะอนุมัติและกำหนดสิทธิ์"
+                                    registering = false
+                                    password = ""
+                                } else {
+                                    onLogin(identifier.trim(), password, useEmail)
+                                }
+                            } catch (e: Exception) { error = e.message ?: if (registering) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ" }
+                            finally { loading = false; if (!registering) password = "" }
+                        }
+                    }
+                }
             }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(15.dp)) {
                 if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else { Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(9.dp)); Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold) }
+                else { Icon(if (registering) Icons.Default.PersonAdd else Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(9.dp)); Text(if (registering) "ส่งคำขอสมัครสมาชิก" else "เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold) }
+            }
+            TextButton(onClick = { registering = !registering; error = ""; notice = ""; password = "" }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (registering) "มีบัญชีแล้ว? เข้าสู่ระบบ" else "ยังไม่มีบัญชี? สมัครสมาชิก", color = Gold, fontWeight = FontWeight.Bold)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-                Text("ใช้ได้กับบัญชีที่เจ้าของกิจการอนุมัติและผูกสิทธิ์แล้ว", color = Muted, fontSize = 11.sp)
+                Text("บัญชีใหม่ต้องรอเจ้าของกิจการอนุมัติก่อนเข้าใช้งาน", color = Muted, fontSize = 11.sp)
             }
             Text("Google และ LINE Login จะเปิดใช้หลังตั้งค่า OAuth ของผู้ให้บริการ", color = Gold, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
