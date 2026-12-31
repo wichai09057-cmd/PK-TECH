@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class AuthSession(val userId: String, val accessToken: String, val refreshToken: String, val role: String)
+data class AuthSession(val userId: String, val organizationId: String, val displayName: String, val accessToken: String, val refreshToken: String, val role: String)
 
 object SupabaseAuth {
     private const val BASE_URL = "https://xvpgmfuymjpcehktzrft.supabase.co"
@@ -21,18 +21,18 @@ object SupabaseAuth {
         val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้")
         val userId = user.getString("id")
         val token = auth.getString("access_token")
-        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role", "GET", token = token))
+        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active", "GET", token = token))
         check(profileRows.length() == 1) {
             "ไม่พบโปรไฟล์ผู้ใช้ กรุณาให้เจ้าของกิจการกำหนดสิทธิ์ในตาราง profiles"
         }
-        val rawRole = profileRows.getJSONObject(0).optString("role").uppercase()
+        val profile = profileRows.getJSONObject(0)\n        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าของกิจการ" }\n        val organizationId = profile.optString("organization_id")\n        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }\n        val displayName = profile.optString("full_name").ifBlank { phone }\n        val rawRole = profile.optString("role").uppercase()
         val role = when (rawRole) {
             "OWNER" -> "OWNER"
             "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
             "TECHNICIAN", "TECH" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
-        return AuthSession(userId, token, auth.optString("refresh_token"), role)
+        return AuthSession(userId, organizationId, displayName, token, auth.optString("refresh_token"), role)
     }
 
     private fun request(path: String, method: String, body: String? = null, token: String? = null): String {
