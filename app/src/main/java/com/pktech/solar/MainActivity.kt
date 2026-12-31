@@ -234,7 +234,7 @@ private fun LoginScreen(
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
-    var useEmail by remember { mutableStateOf(false) }
+    var useEmail by remember { mutableStateOf(true) }
     var registering by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -263,6 +263,7 @@ private fun LoginScreen(
                     identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
                     registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
                     registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                    registering && !useEmail -> error = "การสมัครด้วยเบอร์โทรยังไม่พร้อมใช้งาน กรุณาเลือกสมัครด้วยอีเมลก่อน เนื่องจากยังไม่ได้ตั้งค่า SMS Provider"
                     else -> {
                         loading = true; error = ""; notice = ""
                         scope.launch {
