@@ -140,6 +140,9 @@ interface PkTechDao {
     @Query("SELECT COUNT(*) FROM sync_outbox WHERE status = 'PENDING'")
     fun observePendingSyncCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE status = 'PENDING'")
+    suspend fun countPendingSyncItems(): Int
+
     @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE")
     fun observeCustomers(): Flow<List<CustomerEntity>>
 
