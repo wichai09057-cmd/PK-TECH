@@ -89,8 +89,57 @@ data class WorkLogEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+
+@Entity(
+    tableName = "sync_metadata",
+    primaryKeys = ["entityType", "localId"],
+    indices = [Index(value = ["entityType", "cloudId"], unique = true)]
+)
+data class SyncMetadataEntity(
+    val entityType: String,
+    val localId: Long,
+    val cloudId: String? = null,
+    val syncedAt: Long? = null,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "sync_outbox", indices = [Index("createdAt"), Index("status")])
+data class SyncOutboxEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val entityType: String,
+    val localId: Long,
+    val operation: String,
+    val payloadJson: String,
+    val status: String = "PENDING",
+    val attempts: Int = 0,
+    val lastError: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface PkTechDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveSyncMetadata(item: SyncMetadataEntity)
+
+    @Query("SELECT * FROM sync_metadata WHERE entityType = :entityType AND localId = :localId LIMIT 1")
+    suspend fun findSyncMetadata(entityType: String, localId: Long): SyncMetadataEntity?
+
+    @Query("SELECT * FROM sync_outbox WHERE status = 'PENDING' ORDER BY createdAt ASC LIMIT :limit")
+    suspend fun pendingSyncItems(limit: Int = 100): List<SyncOutboxEntity>
+
+    @Insert
+    suspend fun enqueueSync(item: SyncOutboxEntity): Long
+
+    @Query("UPDATE sync_outbox SET status = :status, attempts = attempts + :attemptIncrement, lastError = :error, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateSyncItem(id: Long, status: String, error: String = "", attemptIncrement: Int = 0, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM sync_outbox WHERE id = :id")
+    suspend fun removeSyncItem(id: Long)
+
+    @Query("SELECT COUNT(*) FROM sync_outbox WHERE status = 'PENDING'")
+    fun observePendingSyncCount(): Flow<Int>
+
     @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE")
     fun observeCustomers(): Flow<List<CustomerEntity>>
 
