@@ -136,8 +136,11 @@ private fun PkTechApp(context: Context) {
             CircularProgressIndicator(color = Teal)
             Text("กำลังตรวจสอบเซสชันที่ปลอดภัย...", color = Muted, fontSize = 13.sp)
         }
-        session == null -> LoginScreen(onLogin = { phone, password ->
-            val result = withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, password) }
+        session == null -> LoginScreen(onLogin = { identifier, password, useEmail ->
+            val result = withContext(Dispatchers.IO) {
+                if (useEmail) SupabaseAuth.signInWithEmail(identifier, password)
+                else SupabaseAuth.signInWithPhone(identifier, password)
+            }
             withContext(Dispatchers.IO) { sessionStore.save(result) }
             session = result
         })
@@ -216,56 +219,45 @@ private fun OwnerSetupScreen(onCreate: (String, CharArray) -> Boolean) {
 }
 
 @Composable
-private fun LoginScreen(onLogin: suspend (String, String) -> Unit) {
-    var phone by remember { mutableStateOf("") }
+private fun LoginScreen(onLogin: suspend (String, String, Boolean) -> Unit) {
+    var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var useEmail by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AuthBackdrop {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BrandMark() }
             Text("PK TECH", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("ยินดีต้อนรับกลับ", color = White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            AuthField(phone, { phone = it }, "เบอร์โทรศัพท์", Icons.Default.Phone)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
+                else OutlinedButton(onClick = { useEmail = false; identifier = ""; error = "" }, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
+                if (useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("อีเมล") }
+                else OutlinedButton(onClick = { useEmail = true; identifier = ""; error = "" }, modifier = Modifier.weight(1f)) { Text("อีเมล") }
+            }
+            AuthField(identifier, { identifier = it }, if (useEmail) "อีเมล" else "เบอร์โทรศัพท์", if (useEmail) Icons.Default.Email else Icons.Default.Phone)
             AuthField(password, { password = it }, "รหัสผ่าน", Icons.Default.Lock, visible) { visible = !visible }
             if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
-            Button(
-                enabled = !loading,
-                onClick = {
-                    if (phone.isBlank() || password.isBlank()) error = "กรุณากรอกเบอร์โทรศัพท์และรหัสผ่าน"
-                    else {
-                        loading = true
-                        error = ""
-                        scope.launch {
-                            try { onLogin(phone.trim(), password) }
-                            catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
-                            finally { loading = false; password = "" }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(15.dp)
-            ) {
+            Button(enabled = !loading, onClick = {
+                if (identifier.isBlank() || password.isBlank()) error = "กรุณากรอกข้อมูลเข้าสู่ระบบให้ครบ"
+                else { loading = true; error = ""; scope.launch {
+                    try { onLogin(identifier.trim(), password, useEmail) }
+                    catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
+                    finally { loading = false; password = "" }
+                } }
+            }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(15.dp)) {
                 if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else {
-                    Icon(Icons.AutoMirrored.Filled.Login, null)
-                    Spacer(Modifier.width(9.dp))
-                    Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold)
-                }
+                else { Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(9.dp)); Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("เข้าสู่ระบบด้วยบัญชีที่ผู้ดูแลระบบสร้างให้", color = Muted, fontSize = 11.sp)
+                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                Text("ใช้ได้กับบัญชีที่เจ้าของกิจการอนุมัติและผูกสิทธิ์แล้ว", color = Muted, fontSize = 11.sp)
             }
+            Text("Google และ LINE Login จะเปิดใช้หลังตั้งค่า OAuth ของผู้ให้บริการ", color = Gold, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
 }
