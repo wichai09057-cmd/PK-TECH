@@ -40,6 +40,40 @@ object SupabaseAuth {
         return AuthSession(userId, organizationId, displayName, token, auth.optString("refresh_token"), role)
     }
 
+
+    fun refreshSession(refreshToken: String): AuthSession {
+        require(refreshToken.isNotBlank()) { "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง" }
+        val auth = JSONObject(request(
+            "/auth/v1/token?grant_type=refresh_token",
+            "POST",
+            JSONObject().put("refresh_token", refreshToken).toString()
+        ))
+        val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้หลังต่ออายุเซสชัน")
+        val userId = user.getString("id")
+        val token = auth.getString("access_token")
+        val rows = JSONArray(request(
+            "/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active",
+            "GET",
+            token = token
+        ))
+        check(rows.length() == 1) { "ไม่พบโปรไฟล์ผู้ใช้ กรุณาติดต่อผู้ดูแลระบบ" }
+        val profile = rows.getJSONObject(0)
+        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน" }
+        val organizationId = profile.optString("organization_id")
+        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
+        val role = when (profile.optString("role").uppercase()) {
+            "OWNER" -> "OWNER"
+            "SUPERVISOR", "LEAD", "MANAGER" -> "LEAD"
+            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+            else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
+        }
+        return AuthSession(
+            userId, organizationId,
+            profile.optString("full_name").ifBlank { user.optString("phone") },
+            token, auth.optString("refresh_token").ifBlank { refreshToken }, role
+        )
+    }
+
     private fun request(path: String, method: String, body: String? = null, token: String? = null): String {
         val connection = URL(BASE_URL + path).openConnection() as HttpURLConnection
         try {
