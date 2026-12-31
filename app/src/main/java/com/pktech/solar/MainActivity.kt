@@ -37,11 +37,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PkTechApp() {
     var user by remember { mutableStateOf<String?>(null) }
+    var role by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
     if (user == null) {
         LoginScreen(onLogin = { phone, pass ->
-            withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, pass) }
+            val session = withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, pass) }
             user = phone
+            role = session.role
         })
     } else if (selected != null) {
         Column(Modifier.fillMaxSize().background(Color(0xFF07162B)).padding(16.dp)) {
@@ -53,7 +55,7 @@ private fun PkTechApp() {
             Text("หน้านี้เป็นโครงสร้างเริ่มต้น ยังไม่ได้เชื่อมระบบบันทึกข้อมูลจริง", color = Color(0xFFB9D8EE))
         }
     } else {
-        HomeScreen(user!!, onOpen = { selected = it }, onLogout = { user = null })
+        HomeScreen(user!!, role ?: "TECHNICIAN", onOpen = { selected = it }, onLogout = { user = null; role = null })
     }
 }
 
@@ -96,7 +98,7 @@ private fun LoginScreen(onLogin: suspend (String, String) -> Unit) {
 }
 
 @Composable
-private fun HomeScreen(user: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
+private fun HomeScreen(user: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
     val items = listOf(
         "บริการติดตั้ง" to Icons.Default.SolarPower, "ประเมินราคา" to Icons.Default.Calculate,
         "ติดตามงาน" to Icons.Default.Assignment, "ดูแลหลังการติดตั้ง" to Icons.Default.VerifiedUser,
@@ -109,7 +111,7 @@ private fun HomeScreen(user: String, onOpen: (String) -> Unit, onLogout: () -> U
             IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "ออกจากระบบ") }
         }
         Spacer(Modifier.height(18.dp))
-        Text("ยินดีต้อนรับ $user", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("ยินดีต้อนรับ $user", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)\n        Text(when (role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" }, color = Color(0xFF4ADE80), fontSize = 14.sp)
         Spacer(Modifier.height(18.dp))
         items.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
