@@ -25,7 +25,11 @@ object SupabaseAuth {
         check(profileRows.length() == 1) {
             "ไม่พบโปรไฟล์ผู้ใช้ กรุณาให้เจ้าของกิจการกำหนดสิทธิ์ในตาราง profiles"
         }
-        val profile = profileRows.getJSONObject(0)\n        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าของกิจการ" }\n        val organizationId = profile.optString("organization_id")\n        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }\n        val displayName = profile.optString("full_name").ifBlank { phone }\n        val rawRole = profile.optString("role").uppercase()
+        val profile = profileRows.getJSONObject(0)
+        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าของกิจการ" }
+        val organizationId = profile.optString("organization_id")
+        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
+        val displayName = profile.optString("full_name").ifBlank { phone }\n        val rawRole = profile.optString("role").uppercase()
         val role = when (rawRole) {
             "OWNER" -> "OWNER"
             "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
