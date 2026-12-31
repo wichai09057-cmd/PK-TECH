@@ -108,21 +108,49 @@ private class LocalAuth(context: Context) {
 
 @Composable
 private fun PkTechApp(context: Context) {
+    val sessionStore = remember(context) { AuthSessionStore(context) }
     var session by remember { mutableStateOf<AuthSession?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
-    if (session == null) {
-        LoginScreen(onLogin = { phone, password ->
+    var restoring by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        val refreshToken = withContext(Dispatchers.IO) { sessionStore.readRefreshToken() }
+        if (!refreshToken.isNullOrBlank()) {
+            val restored = runCatching {
+                withContext(Dispatchers.IO) { SupabaseAuth.refreshSession(refreshToken) }
+            }.getOrNull()
+            if (restored != null) {
+                withContext(Dispatchers.IO) { sessionStore.save(restored) }
+                session = restored
+            } else {
+                withContext(Dispatchers.IO) { sessionStore.clear() }
+            }
+        }
+        restoring = false
+    }
+
+    when {
+        restoring -> AuthBackdrop {
+            BrandMark()
+            Spacer(Modifier.height(16.dp))
+            CircularProgressIndicator(color = Teal)
+            Text("กำลังตรวจสอบเซสชันที่ปลอดภัย...", color = Muted, fontSize = 13.sp)
+        }
+        session == null -> LoginScreen(onLogin = { phone, password ->
             val result = withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, password) }
+            withContext(Dispatchers.IO) { sessionStore.save(result) }
             session = result
         })
-    } else if (selected != null) {
-        DetailScreen(selected!!, context, onBack = { selected = null })
-    } else {
-        DashboardScreen(
+        selected != null -> DetailScreen(selected!!, context, onBack = { selected = null })
+        else -> DashboardScreen(
             username = session!!.displayName,
             role = session!!.role,
             onOpen = { selected = it },
-            onLogout = { session = null; selected = null }
+            onLogout = {
+                session = null
+                selected = null
+                sessionStore.clear()
+            }
         )
     }
 }
