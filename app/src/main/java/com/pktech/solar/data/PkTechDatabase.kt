@@ -136,6 +136,9 @@ interface PkTechDao {
     @Delete
     suspend fun deleteFinanceEntry(item: FinanceEntryEntity)
 
+    @Update
+    suspend fun updateFinanceEntry(item: FinanceEntryEntity)
+
     @Query("SELECT COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amountSatang ELSE -amountSatang END), 0) FROM finance_entries")
     fun observeNetBalanceSatang(): Flow<Long>
 
