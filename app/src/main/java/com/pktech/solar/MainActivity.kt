@@ -119,7 +119,7 @@ private fun PkTechApp(context: Context) {
         DetailScreen(selected!!, context, onBack = { selected = null })
     } else {
         DashboardScreen(
-            username = session!!.userId,
+            username = session!!.displayName,
             role = session!!.role,
             onOpen = { selected = it },
             onLogout = { session = null; selected = null }
