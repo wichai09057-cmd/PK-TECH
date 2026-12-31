@@ -93,7 +93,7 @@ object SupabaseAuth {
 
     fun registerWithPhone(phoneInput: String, password: String, fullName: String) {
         val phone = normalizeThaiPhone(phoneInput)
-        require(phone.matches(Regex("""^\\+[1-9][0-9]{7,14}$"""))) { "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678" }
+        require(phone.matches(Regex("""^\+[1-9][0-9]{7,14}$"""))) { "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678" }
         require(password.length >= 8) { "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อ–นามสกุล" }
         request("/auth/v1/signup", "POST", JSONObject()
