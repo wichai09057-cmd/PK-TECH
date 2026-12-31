@@ -41,6 +41,44 @@ object SupabaseAuth {
     }
 
 
+
+    fun signInWithEmail(emailInput: String, password: String): AuthSession {
+        val email = emailInput.trim().lowercase()
+        require(email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))) {
+            "กรุณากรอกอีเมลให้ถูกต้อง"
+        }
+        require(password.isNotBlank()) { "กรุณากรอกรหัสผ่าน" }
+        val auth = JSONObject(request(
+            "/auth/v1/token?grant_type=password",
+            "POST",
+            JSONObject().put("email", email).put("password", password).toString()
+        ))
+        val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้")
+        val userId = user.getString("id")
+        val token = auth.getString("access_token")
+        val rows = JSONArray(request(
+            "/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active",
+            "GET",
+            token = token
+        ))
+        check(rows.length() == 1) { "บัญชีนี้ยังไม่มีโปรไฟล์กิจการ กรุณาให้เจ้าของกิจการอนุมัติและกำหนดสิทธิ์" }
+        val profile = rows.getJSONObject(0)
+        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน" }
+        val organizationId = profile.optString("organization_id")
+        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
+        val role = when (profile.optString("role").uppercase()) {
+            "OWNER" -> "OWNER"
+            "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
+            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+            else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
+        }
+        return AuthSession(
+            userId, organizationId,
+            profile.optString("full_name").ifBlank { email },
+            token, auth.optString("refresh_token"), role
+        )
+    }
+
     fun refreshSession(refreshToken: String): AuthSession {
         require(refreshToken.isNotBlank()) { "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง" }
         val auth = JSONObject(request(
