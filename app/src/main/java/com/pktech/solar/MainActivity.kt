@@ -141,7 +141,7 @@ private fun PkTechApp(context: Context) {
             withContext(Dispatchers.IO) { sessionStore.save(result) }
             session = result
         })
-        selected != null -> DetailScreen(selected!!, context, onBack = { selected = null })
+        selected != null -> DetailScreen(selected!!, context, session!!, onBack = { selected = null })
         else -> DashboardScreen(
             username = session!!.displayName,
             role = session!!.role,
@@ -390,9 +390,11 @@ private fun DashboardScreen(username: String, role: String, onOpen: (String) -> 
 }
 
 @Composable
-private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
+private fun DetailScreen(title: String, context: Context, session: AuthSession, onBack: () -> Unit) {
     val dao = remember { PkTechDatabase.get(context).dao() }
+    val syncEngine = remember(session) { OfflineSyncEngine(dao, session) }
     val scope = rememberCoroutineScope()
+    val pendingSync by dao.observePendingSyncCount().collectAsState(initial = 0)
     val customers by dao.observeCustomers().collectAsState(initial = emptyList())
     val techs by dao.observeTechnicians().collectAsState(initial = emptyList())
     val jobs by dao.observeJobs().collectAsState(initial = emptyList())
@@ -428,7 +430,15 @@ private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick=onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=White) }
-            Text(title,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+            Text(title,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold, modifier=Modifier.weight(1f))
+            TextButton(onClick={
+                scope.launch(Dispatchers.IO) {
+                    val result = syncEngine.pushPending()
+                    withContext(Dispatchers.Main) {
+                        message = result.lastError ?: "ซิงก์สำเร็จ ${result.uploaded} รายการ • ค้าง ${result.remaining} รายการ"
+                    }
+                }
+            }) { Text("ซิงก์ ($pendingSync)", color=Teal) }
         }
         if (!supported) {
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
