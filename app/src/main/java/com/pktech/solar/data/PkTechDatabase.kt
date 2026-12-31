@@ -213,9 +213,11 @@ interface PkTechDao {
         TechnicianEntity::class,
         JobEntity::class,
         FinanceEntryEntity::class,
-        WorkLogEntity::class
+        WorkLogEntity::class,
+        SyncMetadataEntity::class,
+        SyncOutboxEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PkTechDatabase : RoomDatabase() {
@@ -224,13 +226,45 @@ abstract class PkTechDatabase : RoomDatabase() {
     companion object {
         @Volatile private var INSTANCE: PkTechDatabase? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS sync_metadata (
+                        entityType TEXT NOT NULL,
+                        localId INTEGER NOT NULL,
+                        cloudId TEXT,
+                        syncedAt INTEGER,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(entityType, localId)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sync_metadata_entityType_cloudId ON sync_metadata(entityType, cloudId)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS sync_outbox (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        entityType TEXT NOT NULL,
+                        localId INTEGER NOT NULL,
+                        operation TEXT NOT NULL,
+                        payloadJson TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        attempts INTEGER NOT NULL,
+                        lastError TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sync_outbox_createdAt ON sync_outbox(createdAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sync_outbox_status ON sync_outbox(status)")
+            }
+        }
+
         fun get(context: Context): PkTechDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PkTechDatabase::class.java,
                     "pktech-business.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
     }
 }
