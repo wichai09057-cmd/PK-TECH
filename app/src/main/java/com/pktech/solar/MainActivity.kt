@@ -1,134 +1,550 @@
 package com.pktech.solar
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.*
-import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.pktech.solar.data.*
+
+private val Navy = Color(0xFF081426)
+private val NavyCard = Color(0xFF11243B)
+private val Teal = Color(0xFF20C7A3)
+private val Gold = Color(0xFFFFC857)
+private val Muted = Color(0xFF9EB1C8)
+private val White = Color(0xFFF5F8FC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme()) { PkTechApp() } }
+        window.statusBarColor = android.graphics.Color.rgb(8, 20, 38)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 20, 38)
+        setContent { PkTechTheme { PkTechApp(this) } }
     }
 }
 
 @Composable
-private fun PkTechApp() {
-    var user by remember { mutableStateOf<String?>(null) }
-    var role by remember { mutableStateOf<String?>(null) }
+private fun PkTechTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Teal, secondary = Gold, background = Navy,
+            surface = NavyCard, onPrimary = Navy, onBackground = White,
+            onSurface = White, error = Color(0xFFFF7777)
+        ),
+        content = content
+    )
+}
+
+private class LocalAuth(context: Context) {
+    private val prefs = context.getSharedPreferences("pktech_auth_v1", Context.MODE_PRIVATE)
+    fun isConfigured(): Boolean = prefs.getBoolean("configured", false)
+    fun username(): String = prefs.getString("username", "") ?: ""
+
+    fun createOwner(name: String, password: CharArray): Boolean {
+        if (name.isBlank() || password.size < 8 || isConfigured()) return false
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = derive(password, salt)
+        return prefs.edit()
+            .putString("username", name.trim())
+            .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+            .putBoolean("configured", true)
+            .apply().let { true }
+    }
+
+    fun verify(name: String, password: CharArray): Boolean {
+        if (!isConfigured() || !name.trim().equals(username(), ignoreCase = true)) return false
+        return try {
+            val salt = Base64.decode(prefs.getString("salt", "") ?: "", Base64.NO_WRAP)
+            val expected = Base64.decode(prefs.getString("hash", "") ?: "", Base64.NO_WRAP)
+            val actual = derive(password, salt)
+            java.security.MessageDigest.isEqual(expected, actual)
+        } catch (_: Exception) { false }
+    }
+
+    private fun derive(password: CharArray, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password, salt, 120_000, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally { spec.clearPassword() }
+    }
+}
+
+@Composable
+private fun PkTechApp(context: Context) {
+    var session by remember { mutableStateOf<AuthSession?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
-    if (user == null) {
-        LoginScreen(onLogin = { phone, pass ->
-            val session = withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, pass) }
-            user = phone
-            role = session.role
+    if (session == null) {
+        LoginScreen(onLogin = { phone, password ->
+            val result = withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, password) }
+            session = result
         })
     } else if (selected != null) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF07162B)).padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { selected = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
-                Text(selected!!, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(24.dp))
-            Text("หน้านี้เป็นโครงสร้างเริ่มต้น ยังไม่ได้เชื่อมระบบบันทึกข้อมูลจริง", color = Color(0xFFB9D8EE))
-        }
+        DetailScreen(selected!!, context, onBack = { selected = null })
     } else {
-        HomeScreen(user!!, role ?: "TECHNICIAN", onOpen = { selected = it }, onLogout = { user = null; role = null })
+        DashboardScreen(
+            username = session!!.userId,
+            role = session!!.role,
+            onOpen = { selected = it },
+            onLogout = { session = null; selected = null }
+        )
+    }
+}
+
+@Composable
+private fun BrandMark() {
+    Box(
+        Modifier.size(82.dp).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF25D6B0), Color(0xFF087E89), Color(0xFF123B59))))
+            .border(1.dp, Color(0xFF65E6D0), RoundedCornerShape(24.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(18.dp))
+                Text("PK", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+            }
+            Text("TECH", color = White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
+        }
+    }
+}
+
+@Composable
+private fun OwnerSetupScreen(onCreate: (String, CharArray) -> Boolean) {
+    var name by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    AuthBackdrop {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp))
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            BrandMark()
+            Text("ตั้งค่าระบบครั้งแรก", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("สร้างบัญชีเจ้าของกิจการ", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("บัญชีนี้ใช้ดูแลระบบและจัดการข้อมูล PK TECH บนอุปกรณ์นี้", color = Muted, fontSize = 14.sp)
+            AuthField(name, { name = it }, "ชื่อผู้ใช้", Icons.Default.Person)
+            AuthField(password, { password = it }, "รหัสผ่าน (อย่างน้อย 8 ตัว)", Icons.Default.Lock, visible) {
+                visible = !visible
+            }
+            AuthField(confirm, { confirm = it }, "ยืนยันรหัสผ่าน", Icons.Default.VerifiedUser, visible)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
+            Button(
+                onClick = {
+                    error = when {
+                        name.isBlank() -> "กรุณากำหนดชื่อผู้ใช้"
+                        password.length < 8 -> "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                        password != confirm -> "รหัสผ่านทั้งสองช่องไม่ตรงกัน"
+                        else -> if (onCreate(name, password.toCharArray())) "" else "ไม่สามารถสร้างบัญชีได้"
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(15.dp)
+            ) { Text("สร้างบัญชีและเริ่มใช้งาน", fontWeight = FontWeight.Bold) }
+            Text("ไม่ต้องใช้อีเมล • บัญชีเริ่มต้นมีสิทธิ์เจ้าของกิจการ", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 @Composable
 private fun LoginScreen(onLogin: suspend (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.bg_login_pktech), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(0.55f))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xE6051A38)).border(2.dp, Color(0xFF29B6F6), RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("PK TECH", color = Color(0xFFFFD54F), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                OutlinedTextField(name, { name = it }, label = { Text("เบอร์โทรศัพท์") }, leadingIcon = { Icon(Icons.Default.Phone, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(pass, { pass = it }, label = { Text("รหัสผ่าน") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) } }, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
-                error?.let { Text(it, color = Color(0xFFFF8A80)) }
-                Button(onClick = {
-                    if (name.isBlank() || pass.isBlank()) error = "กรุณากรอกเบอร์โทรศัพท์และรหัสผ่าน"
+    AuthBackdrop {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp))
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BrandMark() }
+            Text("PK TECH", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("ยินดีต้อนรับกลับ", color = White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text("ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            AuthField(phone, { phone = it }, "เบอร์โทรศัพท์", Icons.Default.Phone)
+            AuthField(password, { password = it }, "รหัสผ่าน", Icons.Default.Lock, visible) { visible = !visible }
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
+            Button(
+                enabled = !loading,
+                onClick = {
+                    if (phone.isBlank() || password.isBlank()) error = "กรุณากรอกเบอร์โทรศัพท์และรหัสผ่าน"
                     else {
                         loading = true
-                        error = null
+                        error = ""
                         scope.launch {
-                            try { onLogin(name.trim(), pass) }
+                            try { onLogin(phone.trim(), password) }
                             catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
-                            finally { loading = false }
+                            finally { loading = false; password = "" }
                         }
                     }
-                }, enabled = !loading, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
-                    if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                    else { Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else {
+                    Icon(Icons.AutoMirrored.Filled.Login, null)
+                    Spacer(Modifier.width(9.dp))
+                    Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold)
                 }
             }
-            Spacer(Modifier.weight(0.25f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("เข้าสู่ระบบด้วยบัญชีที่ผู้ดูแลระบบสร้างให้", color = Muted, fontSize = 11.sp)
+            }
         }
     }
 }
 
 @Composable
-private fun HomeScreen(user: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
+private fun AuthBackdrop(content: @Composable ColumnScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF071323), Color(0xFF0C2740), Color(0xFF071323)))
+        ).padding(horizontal = 22.dp).systemBarsPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun AuthField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    passwordVisible: Boolean = false,
+    onVisibilityToggle: (() -> Unit)? = null
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, null, tint = Muted) },
+        trailingIcon = if (onVisibilityToggle != null) ({
+            IconButton(onClick = onVisibilityToggle) {
+                Icon(if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null)
+            }
+        }) else null,
+        visualTransformation = if (label.contains("รหัสผ่าน") && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = if (label.contains("รหัสผ่าน") || label.contains("ยืนยัน")) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Teal, unfocusedBorderColor = Color(0xFF38516B),
+            focusedLabelColor = Teal, cursorColor = Teal
+        )
+    )
+}
+
+private data class MenuItem(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+@Composable
+private fun DashboardScreen(username: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
     val allItems = listOf(
-        "บริการติดตั้ง" to Icons.Default.SolarPower, "ประเมินราคา" to Icons.Default.Calculate,
-        "ติดตามงาน" to Icons.Default.Assignment, "ดูแลหลังการติดตั้ง" to Icons.Default.VerifiedUser,
-        "ทีมช่าง" to Icons.Default.Groups, "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet,
-        "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule
+        MenuItem("งานติดตั้ง", "สร้างและติดตามใบงาน", Icons.Default.Assignment),
+        MenuItem("ประเมินราคา", "คำนวณราคาโครงการ", Icons.Default.Calculate),
+        MenuItem("ลูกค้า", "ข้อมูลและช่องทางติดต่อ", Icons.Default.People),
+        MenuItem("ทีมช่าง", "จัดการสมาชิกและสิทธิ์", Icons.Default.Groups),
+        MenuItem("รายรับ–รายจ่าย", "บัญชีและกระแสเงินสด", Icons.Default.AccountBalanceWallet),
+        MenuItem("ค่าแรงและเวลาทำงาน", "วันทำงาน วันหยุด และการจ่าย", Icons.Default.Schedule),
+        MenuItem("รายงาน", "สรุปผลการดำเนินงาน", Icons.Default.Analytics),
+        MenuItem("ตั้งค่าระบบ", "ความปลอดภัยและข้อมูล", Icons.Default.Settings)
     )
     val items = when (role) {
         "OWNER" -> allItems
-        "LEAD" -> allItems.filter { it.first != "รายรับรายจ่าย" }
-        else -> allItems.filter { it.first == "ติดตามงาน" || it.first == "ดูแลหลังการติดตั้ง" }
+        "LEAD" -> allItems.filter { it.title != "รายรับ–รายจ่าย" && it.title != "ตั้งค่าระบบ" }
+        else -> allItems.filter { it.title == "งานติดตั้ง" || it.title == "ค่าแรงและเวลาทำงาน" }
     }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07162B), Color(0xFF0B253A)))).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(Navy).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text("PKtech", color = Color(0xFFFFD54F), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold); Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFF4ADE80)) }
-            IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "ออกจากระบบ") }
+            Column {
+                Text("PK TECH", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("BUSINESS MANAGEMENT", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+            IconButton(onClick = onLogout, modifier = Modifier.clip(CircleShape).background(NavyCard)) {
+                Icon(Icons.Default.Logout, "ออกจากระบบ", tint = White)
+            }
         }
+        Spacer(Modifier.height(24.dp))
+        Text("สวัสดี, $username", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text(when(role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" } + " • ภาพรวมการทำงาน", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
-        Text("ยินดีต้อนรับ $user", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)\n        Text(when (role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" }, color = Color(0xFF4ADE80), fontSize = 14.sp)
-        Spacer(Modifier.height(18.dp))
-        items.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF0E786F), Color(0xFF174C69)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ระบบบริหารงานครบวงจร", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text("โซลาร์เซลล์ • ระบบไฟฟ้า • ทีมช่าง", color = Color(0xFFD0F5EF), fontSize = 11.sp)
+            }
+            Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(42.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("เมนูการทำงาน", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        items.chunked(2).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { (label, icon) ->
-                    Column(Modifier.weight(1f).padding(bottom = 12.dp).height(132.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xCC0F2944)).border(1.dp, Color(0xFF40C4FF), RoundedCornerShape(18.dp)).clickable { onOpen(label) }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                        Icon(icon, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(32.dp))
-                        Text(label, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text("แตะเพื่อเปิด", color = Color(0xFF40C4FF), fontSize = 11.sp); Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFF40C4FF)) }
+                rowItems.forEach { item ->
+                    Column(
+                        Modifier.weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp))
+                            .background(NavyCard).border(1.dp, Color(0xFF233B55), RoundedCornerShape(18.dp))
+                            .clickable { onOpen(item.title) }.padding(15.dp).heightIn(min = 112.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Icon(item.icon, null, tint = Teal, modifier = Modifier.size(28.dp))
+                        Column {
+                            Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(item.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Text("PK TECH • PROFESSIONAL WORKSPACE", color = Color(0xFF647991), fontSize = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun DetailScreen(title: String, context: Context, onBack: () -> Unit) {
+    val dao = remember { PkTechDatabase.get(context).dao() }
+    val scope = rememberCoroutineScope()
+    val customers by dao.observeCustomers().collectAsState(initial = emptyList())
+    val techs by dao.observeTechnicians().collectAsState(initial = emptyList())
+    val jobs by dao.observeJobs().collectAsState(initial = emptyList())
+    val entries by dao.observeFinanceEntries().collectAsState(initial = emptyList())
+    val logs by dao.observeWorkLogs().collectAsState(initial = emptyList())
+    var form by remember { mutableStateOf(false) }
+    var editingCustomer by remember { mutableStateOf<CustomerEntity?>(null) }
+    var editingTech by remember { mutableStateOf<TechnicianEntity?>(null) }
+    var editingJob by remember { mutableStateOf<JobEntity?>(null) }
+    var editingFinance by remember { mutableStateOf<FinanceEntryEntity?>(null) }
+    var editingLog by remember { mutableStateOf<WorkLogEntity?>(null) }
+    var values by remember { mutableStateOf(List(6) { "" }) }
+    var message by remember { mutableStateOf("") }
+    val customerMode = title == "ลูกค้า"
+    val techMode = title == "ทีมช่าง"
+    val jobMode = title == "งานติดตั้ง"
+    val financeMode = title == "รายรับ–รายจ่าย"
+    val wageMode = title == "ค่าแรงและเวลาทำงาน"
+    val pricingMode = title == "ประเมินราคา"
+    val reportMode = title == "รายงาน"
+    val settingsMode = title == "ตั้งค่าระบบ"
+    val supported = customerMode || techMode || jobMode || financeMode || wageMode || pricingMode || reportMode || settingsMode
+    val labels = when {
+        customerMode -> listOf("ชื่อลูกค้า","เบอร์โทร","ที่อยู่หน้างาน","หมายเหตุ")
+        techMode -> listOf("ชื่อช่าง","เบอร์โทร","LINE ID","ตำแหน่ง","ค่าแรงต่อวัน (บาท)")
+        jobMode -> listOf("ชื่อลูกค้า/ชื่องาน","เบอร์โทร","สถานที่ติดตั้ง","รายละเอียด","ราคาประเมิน (บาท)")
+        financeMode -> listOf("หมวดรายการ","จำนวนเงิน (บาท)","ประเภทรายการ: รายรับ/รายจ่าย","รายละเอียด")
+        wageMode -> listOf("รหัสช่างจากทีมช่าง","ค่าแรงต่อวัน (บาท)","วันทำงาน","วันหยุด","เงินเพิ่ม (บาท)")
+        pricingMode -> listOf("จำนวนแผง (แผง)","ราคาต่อแผง (บาท)","อินเวอร์เตอร์และอุปกรณ์ (บาท)","ค่าแรงติดตั้ง (บาท)","ค่าเดินทาง/อื่น ๆ (บาท)")
+        else -> emptyList()
+    }
+    fun amount(v: String) = ((v.toDoubleOrNull() ?: 0.0) * 100).toLong()
+    Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick=onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=White) }
+            Text(title,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+        }
+        if (!supported) {
+            Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
+        } else {
+            if(customerMode || techMode || jobMode || financeMode || wageMode) {
+                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(customerMode) customers.forEach { x ->
+                    DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ editingCustomer=x; editingTech=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }, phone=x.phone, context=context) { scope.launch { dao.deleteCustomer(x) } }
+                }
+                if(techMode) techs.forEach { x ->
+                    DataCard(x.name,"โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",{ editingTech=x; editingCustomer=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.lineId,x.role,(x.dailyWageSatang/100).toString(),"");form=true }, phone=x.phone, lineId=x.lineId, context=context) { scope.launch { dao.deactivateTechnician(x.id) } }
+                }
+                if(jobMode) jobs.forEach { x ->
+                    DataCard(x.customerName,x.siteAddress+"\n"+x.description+" • "+x.status,{ editingJob=x; editingCustomer=null; editingTech=null; editingFinance=null; values=listOf(x.customerName,x.customerPhone,x.siteAddress,x.description,(x.quotedAmountSatang/100).toString(),"");form=true }, phone=x.customerPhone, context=context) { scope.launch { dao.updateJobStatus(x.id,"CANCELLED") } }
+                }
+                if(financeMode) entries.forEach { x ->
+                    DataCard((if(x.kind=="INCOME") "รายรับ " else "รายจ่าย ")+x.category,x.description+" • "+(x.amountSatang/100)+" บาท",{ editingFinance=x; editingCustomer=null; editingTech=null; editingJob=null; values=listOf(x.category,(x.amountSatang/100).toString(),if(x.kind=="EXPENSE") "รายจ่าย" else "รายรับ",x.description,"","");form=true }) { scope.launch { dao.deleteFinanceEntry(x) } }
+                }
+                if(wageMode) logs.forEach { x ->
+                    val who=techs.firstOrNull { it.id==x.technicianId }?.name ?: ("ช่าง #"+x.technicianId)
+                    DataCard(who,"วันปกติ "+x.normalDays+" • วันหยุด "+x.holidayDays+" • "+money(x.wagePerDaySatang)+" บาท/วัน • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),
+{ editingLog=x; values=listOf(x.technicianId.toString(),(x.wagePerDaySatang/100.0).toString(),x.normalDays.toString(),x.holidayDays.toString(),(x.additionalPaySatang/100.0).toString(),"");form=true }) { scope.launch { dao.setWorkLogPaid(x.id,!x.paid) } }
+                }
+            }
+            if(financeMode) {
+                val inc=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}/100
+                val exp=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}/100
+                Text("รายรับ "+inc+" บาท | รายจ่าย "+exp+" บาท | คงเหลือ "+(inc-exp)+" บาท",color=Teal)
+            }
+            if(reportMode) {
+                val income=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}
+                val expense=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}
+                val unpaid=logs.filter{!it.paid}.sumOf{(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang}
+                ReportLine("จำนวนลูกค้า",customers.size.toString()+" ราย")
+                ReportLine("ทีมช่างที่ใช้งาน",techs.size.toString()+" คน")
+                ReportLine("ใบงานทั้งหมด",jobs.size.toString()+" งาน")
+                ReportLine("รายรับสะสม",money(income)+" บาท")
+                ReportLine("รายจ่ายสะสม",money(expense)+" บาท")
+                ReportLine("ยอดคงเหลือ",money(income-expense)+" บาท")
+                ReportLine("ค่าแรงค้างจ่าย",money(unpaid)+" บาท")
+            }
+            if(settingsMode) {
+                ReportLine("ฐานข้อมูล","จัดเก็บในเครื่อง (Room)")
+                ReportLine("การทำงาน","ออฟไลน์")
+                ReportLine("บัญชีผู้ใช้","เจ้าของกิจการ")
+                Text("สำรองข้อมูลและซิงค์หลายอุปกรณ์ยังไม่เปิดใช้ในรุ่นนี้",color=Gold,fontSize=12.sp)
+            }
+            if(pricingMode) {
+                Text("คำนวณจากจำนวนแผง ต้นทุนอุปกรณ์ ค่าแรง และค่าใช้จ่ายอื่น",color=Muted)
+                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(6){""}; message=""; form=true },modifier=Modifier.fillMaxWidth()) { Text("เปิดเครื่องคำนวณราคา") }
             }
         }
     }
+    if(form) AlertDialog(
+        onDismissRequest={form=false},
+        title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null || editingLog!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
+        text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            labels.forEachIndexed { i,label ->
+                OutlinedTextField(value=values[i],onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
+            }
+            if(message.isNotBlank()) Text(message,color=Color(0xFFFF7777))
+        }},
+        confirmButton={ TextButton(onClick={
+            scope.launch {
+                try {
+                    when {
+                        customerMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อลูกค้า"; return@launch }; val old=editingCustomer; dao.saveCustomer(CustomerEntity(id=old?.id?:0,name=values[0],phone=values[1],address=values[2],notes=values[3],createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; dao.saveTechnician(TechnicianEntity(id=old?.id?:0,name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true,createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; val old=editingJob; dao.saveJob(JobEntity(id=old?.id?:0,jobCode=old?.jobCode?:"",customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]),status=old?.status?:"PENDING",createdAt=old?.createdAt?:System.currentTimeMillis())) }
+                        financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; val old=editingFinance; val item=FinanceEntryEntity(id=old?.id?:0,kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]),entryDate=old?.entryDate?:System.currentTimeMillis(),createdAt=old?.createdAt?:System.currentTimeMillis()); if(old==null) dao.addFinanceEntry(item) else dao.updateFinanceEntry(item) }
+                        wageMode -> { val id=values[0].toLongOrNull(); if(id==null || techs.none{it.id==id} || amount(values[1])<=0) { message="กรอกรหัสช่างที่มีอยู่และค่าแรงให้ถูกต้อง"; return@launch }; val old=editingLog; val item=WorkLogEntity(id=old?.id?:0,technicianId=id,workDate=old?.workDate?:System.currentTimeMillis(),wagePerDaySatang=amount(values[1]),normalDays=values[2].toDoubleOrNull()?:1.0,holidayDays=values[3].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[4]),paid=old?.paid?:false); if(old==null) dao.addWorkLog(item) else dao.updateWorkLog(item) }
+                        pricingMode -> { val panels=values[0].toDoubleOrNull()?:0.0; val perPanel=amount(values[1]); val extras=amount(values[2])+amount(values[3])+amount(values[4]); if(panels<=0 || perPanel<0) { message="กรอกจำนวนแผงและราคาให้ถูกต้อง"; return@launch }; message="ราคารวมประมาณ "+money((panels*perPanel).toLong()+extras)+" บาท"; return@launch }
+                    }
+                    form=false
+                } catch(e:Exception) { message=e.message ?: "บันทึกไม่สำเร็จ" }
+            }
+        }) { Text("บันทึก") } },
+        dismissButton={ TextButton(onClick={form=false}) { Text("ยกเลิก") } }
+    )
 }
+
+@Composable
+private fun ReportLine(label:String,value:String) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(NavyCard).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+        Text(label,color=Muted)
+        Text(value,color=White,fontWeight=FontWeight.Bold)
+    }
+}
+private fun money(satang:Long):String = String.format(java.util.Locale.US,"%,.2f",satang/100.0)
+
+private fun dialNumber(context: Context, phone: String) {
+    val clean = phone.trim()
+    if (clean.isBlank()) return
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(clean)))) }
+}
+
+private fun openLine(context: Context, lineId: String) {
+    val clean = lineId.trim().removePrefix("@")
+    if (clean.isBlank()) return
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://line.me/R/ti/p/~" + Uri.encode(clean))))
+    }
+}
+
+@Composable
+private fun DataCard(
+    title:String,
+    subtitle:String,
+    onEdit:(()->Unit)?,
+    phone:String? = null,
+    lineId:String? = null,
+    context:Context? = null,
+    onDelete:()->Unit
+) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title,color=White,fontWeight=FontWeight.Bold)
+            Text(subtitle,color=Muted,fontSize=12.sp)
+            if (context != null && ((!phone.isNullOrBlank()) || (!lineId.isNullOrBlank()))) {
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp), modifier=Modifier.padding(top=7.dp)) {
+                    if (!phone.isNullOrBlank()) {
+                        TextButton(onClick={ dialNumber(context, phone) }, contentPadding=PaddingValues(horizontal=8.dp, vertical=0.dp)) {
+                            Icon(Icons.Default.Call,null,tint=Teal,modifier=Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("โทร",fontSize=11.sp)
+                        }
+                    }
+                    if (!lineId.isNullOrBlank()) {
+                        TextButton(onClick={ openLine(context, lineId) }, contentPadding=PaddingValues(horizontal=8.dp, vertical=0.dp)) {
+                            Icon(Icons.Default.Chat,null,tint=Color(0xFF42D66B),modifier=Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("เปิด LINE",fontSize=11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        if(onEdit!=null) IconButton(onClick=onEdit) { Icon(Icons.Default.Edit,null,tint=Teal) }
+        IconButton(onClick=onDelete) { Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7777)) }
+    }
+}
+
