@@ -34,3 +34,16 @@ Run in Supabase SQL Editor, one file at a time, only after reviewing the warning
 The Android project includes Room local storage for customers, technicians, jobs, finance entries and work logs. This provides local CRUD/offline data storage. The current branch also uses Supabase phone/password authentication and role-aware dashboard visibility.
 
 An organization-scoped Supabase REST client foundation is now present in `SupabaseCloudClient.kt`. It sends the signed-in user's access token, scopes reads/writes/deletes by the verified `organization_id`, and leaves Row Level Security as the server-side authorization boundary. It is not yet connected to the Room repositories or an offline outbox. Full bidirectional multi-device sync, stable local-to-cloud UUID mapping, conflict resolution, secure session refresh and live testing against the actual Supabase schema still require implementation. Do not treat a successful APK build as proof that cloud sync is complete.
+
+
+## Self-registration and owner approval
+
+The Android app supports self-registration with email/password or phone/password. New registrations are created in Supabase Auth with `user_metadata.registration_status = PENDING_APPROVAL`; the app does **not** create a `profiles` row and does not grant an organization or role. A new account therefore cannot pass the app's profile gate or access organization data until the owner provisions it.
+
+Owner approval procedure (Supabase Dashboard):
+1. Open Authentication → Users and locate the new user. Confirm the requested name and contact details with the applicant.
+2. Approve the account by creating its `public.profiles` row with the Auth user UUID, the correct existing organization UUID, full name, phone (required by the current schema), and an explicitly selected role.
+3. For a technician, create/link its `public.technicians` row with `profile_id` set to that Auth user UUID.
+4. Rejecting a request means leaving it without a profile or deleting the Auth user. Do not assign OWNER to ordinary signups.
+
+The current app build implements the registration request and fail-closed profile gate. An in-app owner approval queue is not yet included; approval is performed in the Supabase dashboard. Phone signup also depends on enabling the Supabase Phone provider and configuring its verification/SMS settings. Email signup may require email confirmation depending on the project's Auth settings.
