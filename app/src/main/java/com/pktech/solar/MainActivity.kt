@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,7 +39,10 @@ private fun PkTechApp() {
     var user by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
     if (user == null) {
-        LoginScreen(onLogin = { name, pass -> if (name.isNotBlank() && pass.isNotBlank()) user = name })
+        LoginScreen(onLogin = { phone, pass ->
+            withContext(Dispatchers.IO) { SupabaseAuth.signInWithPhone(phone, pass) }
+            user = phone
+        })
     } else if (selected != null) {
         Column(Modifier.fillMaxSize().background(Color(0xFF07162B)).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -52,22 +58,36 @@ private fun PkTechApp() {
 }
 
 @Composable
-private fun LoginScreen(onLogin: (String, String) -> Unit) {
+private fun LoginScreen(onLogin: suspend (String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         Image(painterResource(R.drawable.bg_login_pktech), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.55f))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xE6051A38)).border(2.dp, Color(0xFF29B6F6), RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("PK TECH", color = Color(0xFFFFD54F), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                OutlinedTextField(name, { name = it }, label = { Text("ชื่อผู้ใช้") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("เบอร์โทรศัพท์") }, leadingIcon = { Icon(Icons.Default.Phone, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(pass, { pass = it }, label = { Text("รหัสผ่าน") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) } }, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (error) Text("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน", color = Color(0xFFFF8A80))
-                Button(onClick = { error = name.isBlank() || pass.isBlank(); if (!error) onLogin(name.trim(), pass) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
-                    Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                error?.let { Text(it, color = Color(0xFFFF8A80)) }
+                Button(onClick = {
+                    if (name.isBlank() || pass.isBlank()) error = "กรุณากรอกเบอร์โทรศัพท์และรหัสผ่าน"
+                    else {
+                        loading = true
+                        error = null
+                        scope.launch {
+                            try { onLogin(name.trim(), pass) }
+                            catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
+                            finally { loading = false }
+                        }
+                    }
+                }, enabled = !loading, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
+                    if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                    else { Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                 }
             }
             Spacer(Modifier.weight(0.25f))
