@@ -79,6 +79,30 @@ object SupabaseAuth {
         )
     }
 
+    fun registerWithEmail(emailInput: String, password: String, fullName: String) {
+        val email = emailInput.trim().lowercase()
+        require(email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))) { "กรุณากรอกอีเมลให้ถูกต้อง" }
+        require(password.length >= 8) { "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }
+        require(fullName.isNotBlank()) { "กรุณากรอกชื่อ–นามสกุล" }
+        request("/auth/v1/signup", "POST", JSONObject()
+            .put("email", email)
+            .put("password", password)
+            .put("data", JSONObject().put("full_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .toString())
+    }
+
+    fun registerWithPhone(phoneInput: String, password: String, fullName: String) {
+        val phone = normalizeThaiPhone(phoneInput)
+        require(phone.matches(Regex("""^\\+[1-9][0-9]{7,14}$"""))) { "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678" }
+        require(password.length >= 8) { "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }
+        require(fullName.isNotBlank()) { "กรุณากรอกชื่อ–นามสกุล" }
+        request("/auth/v1/signup", "POST", JSONObject()
+            .put("phone", phone)
+            .put("password", password)
+            .put("data", JSONObject().put("full_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .toString())
+    }
+
     fun refreshSession(refreshToken: String): AuthSession {
         require(refreshToken.isNotBlank()) { "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง" }
         val auth = JSONObject(request(
