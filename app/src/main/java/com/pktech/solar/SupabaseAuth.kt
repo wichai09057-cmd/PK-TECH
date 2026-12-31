@@ -13,7 +13,7 @@ object SupabaseAuth {
 
     fun signInWithPhone(phoneInput: String, password: String): AuthSession {
         val phone = normalizeThaiPhone(phoneInput)
-        require(phone.matches(Regex("""^\\+[1-9][0-9]{7,14}$"""))) {
+        require(phone.matches(Regex("""^\+[1-9][0-9]{7,14}$"""))) {
             "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678"
         }
         val auth = JSONObject(request("/auth/v1/token?grant_type=password", "POST",
