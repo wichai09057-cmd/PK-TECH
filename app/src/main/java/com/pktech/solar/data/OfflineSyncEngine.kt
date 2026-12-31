@@ -96,7 +96,7 @@ class OfflineSyncEngine(
         }
         return SyncResult(
             uploaded = uploaded,
-            remaining = dao.pendingSyncItems(500).size,
+            remaining = dao.countPendingSyncItems(),
             lastError = lastError
         )
     }
