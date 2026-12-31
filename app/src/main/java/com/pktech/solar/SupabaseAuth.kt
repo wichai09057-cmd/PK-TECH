@@ -1,10 +1,11 @@
 package com.pktech.solar
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class AuthSession(val userId: String, val accessToken: String, val refreshToken: String)
+data class AuthSession(val userId: String, val accessToken: String, val refreshToken: String, val role: String)
 
 object SupabaseAuth {
     private const val BASE_URL = "https://xvpgmfuymjpcehktzrft.supabase.co"
@@ -12,35 +13,54 @@ object SupabaseAuth {
 
     fun signInWithPhone(phoneInput: String, password: String): AuthSession {
         val phone = normalizeThaiPhone(phoneInput)
-        require(phone.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
-            "กรุณากรอกเบอร์โทรศัพท์พร้อมรหัสประเทศ เช่น +66812345678"
+        require(phone.matches(Regex("^\\\\+[1-9][0-9]{7,14}$"))) {
+            "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678"
         }
-        val connection = (URL("$BASE_URL/auth/v1/token?grant_type=password").openConnection() as HttpURLConnection)
+        val auth = JSONObject(request("/auth/v1/token?grant_type=password", "POST",
+            JSONObject().put("phone", phone).put("password", password).toString()))
+        val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้")
+        val userId = user.getString("id")
+        val token = auth.getString("access_token")
+        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role", "GET", token = token))
+        check(profileRows.length() == 1) {
+            "ไม่พบโปรไฟล์ผู้ใช้ กรุณาให้เจ้าของกิจการกำหนดสิทธิ์ในตาราง profiles"
+        }
+        val rawRole = profileRows.getJSONObject(0).optString("role").uppercase()
+        val role = when (rawRole) {
+            "OWNER" -> "OWNER"
+            "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
+            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+            else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
+        }
+        return AuthSession(userId, token, auth.optString("refresh_token"), role)
+    }
+
+    private fun request(path: String, method: String, body: String? = null, token: String? = null): String {
+        val connection = URL(BASE_URL + path).openConnection() as HttpURLConnection
         try {
-            connection.requestMethod = "POST"
+            connection.requestMethod = method
             connection.connectTimeout = 15000
             connection.readTimeout = 20000
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("apikey", API_KEY)
-            val body = JSONObject().put("phone", phone).put("password", password).toString()
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Content-Type", "application/json")
+            if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token)
+            if (body != null) {
+                connection.doOutput = true
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val json = runCatching { JSONObject(response) }.getOrElse {
-                throw IllegalStateException("เซิร์ฟเวอร์ส่งข้อมูลไม่ถูกต้อง (HTTP $code)")
-            }
             if (code !in 200..299) {
-                val message = json.optString("msg").ifBlank { json.optString("message") }
-                    .ifBlank { json.optString("error_description") }
-                    .ifBlank { "เข้าสู่ระบบไม่สำเร็จ (HTTP $code)" }
+                val error = runCatching { JSONObject(response) }.getOrNull()
+                val message = error?.optString("msg").orEmpty()
+                    .ifBlank { error?.optString("message").orEmpty() }
+                    .ifBlank { error?.optString("error_description").orEmpty() }
+                    .ifBlank { "เชื่อมต่อ Supabase ไม่สำเร็จ (HTTP " + code + ")" }
                 throw IllegalStateException(message)
             }
-            val user = json.optJSONObject("user") ?: throw IllegalStateException("ไม่พบข้อมูลผู้ใช้")
-            return AuthSession(userId = user.getString("id"),
-                accessToken = json.getString("access_token"),
-                refreshToken = json.optString("refresh_token"))
+            return response
         } finally {
             connection.disconnect()
         }
