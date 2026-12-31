@@ -1,0 +1,184 @@
+package com.pktech.solar.data
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Offline-first business records. Money is stored as integer satang to avoid
+ * floating-point rounding errors. Timestamps/dates are Unix milliseconds.
+ */
+@Entity(tableName = "customers", indices = [Index("phone"), Index("name")])
+data class CustomerEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String = "",
+    val address: String = "",
+    val notes: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "technicians", indices = [Index("phone")])
+data class TechnicianEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String = "",
+    val lineId: String = "",
+    val role: String = "TECHNICIAN",
+    val dailyWageSatang: Long = 0,
+    val isActive: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "jobs", indices = [Index("customerId"), Index("status"), Index("scheduledAt")])
+data class JobEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val jobCode: String = "",
+    val customerId: Long? = null,
+    val customerName: String,
+    val customerPhone: String = "",
+    val siteAddress: String = "",
+    val jobType: String = "SOLAR",
+    val description: String = "",
+    val assignedTechnicianId: Long? = null,
+    val quotedAmountSatang: Long = 0,
+    val status: String = "PENDING",
+    val scheduledAt: Long? = null,
+    val completedAt: Long? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "finance_entries", indices = [Index("entryDate"), Index("kind"), Index("jobId")])
+data class FinanceEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** INCOME or EXPENSE */
+    val kind: String,
+    val category: String = "GENERAL",
+    val description: String,
+    val amountSatang: Long,
+    val jobId: Long? = null,
+    val entryDate: Long = System.currentTimeMillis(),
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "work_logs", indices = [Index("technicianId"), Index("jobId"), Index("workDate")])
+data class WorkLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val technicianId: Long,
+    val jobId: Long? = null,
+    val workDate: Long,
+    val normalDays: Double = 1.0,
+    val holidayDays: Double = 0.0,
+    val wagePerDaySatang: Long,
+    val additionalPaySatang: Long = 0,
+    val paid: Boolean = false,
+    val notes: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Dao
+interface PkTechDao {
+    @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE")
+    fun observeCustomers(): Flow<List<CustomerEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveCustomer(item: CustomerEntity): Long
+
+    @Delete
+    suspend fun deleteCustomer(item: CustomerEntity)
+
+    @Query("SELECT * FROM technicians WHERE isActive = 1 ORDER BY name COLLATE NOCASE")
+    fun observeTechnicians(): Flow<List<TechnicianEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveTechnician(item: TechnicianEntity): Long
+
+    @Update
+    suspend fun updateTechnician(item: TechnicianEntity)
+
+    @Query("UPDATE technicians SET isActive = 0 WHERE id = :id")
+    suspend fun deactivateTechnician(id: Long)
+
+    @Query("SELECT * FROM jobs ORDER BY createdAt DESC")
+    fun observeJobs(): Flow<List<JobEntity>>
+
+    @Query("SELECT * FROM jobs WHERE id = :id LIMIT 1")
+    fun observeJob(id: Long): Flow<JobEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveJob(item: JobEntity): Long
+
+    @Update
+    suspend fun updateJob(item: JobEntity)
+
+    @Query("UPDATE jobs SET status = :status, updatedAt = :updatedAt, completedAt = :completedAt WHERE id = :id")
+    suspend fun updateJobStatus(id: Long, status: String, updatedAt: Long = System.currentTimeMillis(), completedAt: Long? = null)
+
+    @Query("SELECT * FROM finance_entries ORDER BY entryDate DESC, id DESC")
+    fun observeFinanceEntries(): Flow<List<FinanceEntryEntity>>
+
+    @Insert
+    suspend fun addFinanceEntry(item: FinanceEntryEntity): Long
+
+    @Delete
+    suspend fun deleteFinanceEntry(item: FinanceEntryEntity)
+
+    @Query("SELECT COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amountSatang ELSE -amountSatang END), 0) FROM finance_entries")
+    fun observeNetBalanceSatang(): Flow<Long>
+
+    @Query("SELECT * FROM work_logs ORDER BY workDate DESC, id DESC")
+    fun observeWorkLogs(): Flow<List<WorkLogEntity>>
+
+    @Insert
+    suspend fun addWorkLog(item: WorkLogEntity): Long
+
+    @Update
+    suspend fun updateWorkLog(item: WorkLogEntity)
+
+    @Query("UPDATE work_logs SET paid = :paid WHERE id = :id")
+    suspend fun setWorkLogPaid(id: Long, paid: Boolean)
+
+    @Query("SELECT COALESCE(SUM(CAST(normalDays * wagePerDaySatang AS INTEGER) + CAST(holidayDays * wagePerDaySatang * 1.5 AS INTEGER) + additionalPaySatang), 0) FROM work_logs WHERE technicianId = :technicianId AND paid = 0")
+    fun observeUnpaidWagesSatang(technicianId: Long): Flow<Long>
+}
+
+@Database(
+    entities = [
+        CustomerEntity::class,
+        TechnicianEntity::class,
+        JobEntity::class,
+        FinanceEntryEntity::class,
+        WorkLogEntity::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+abstract class PkTechDatabase : RoomDatabase() {
+    abstract fun dao(): PkTechDao
+
+    companion object {
+        @Volatile private var INSTANCE: PkTechDatabase? = null
+
+        fun get(context: Context): PkTechDatabase =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    PkTechDatabase::class.java,
+                    "pktech-business.db"
+                ).build().also { INSTANCE = it }
+            }
+    }
+}
