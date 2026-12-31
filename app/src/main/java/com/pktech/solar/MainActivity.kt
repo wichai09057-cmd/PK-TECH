@@ -489,7 +489,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                 ReportLine("ฐานข้อมูล","จัดเก็บในเครื่อง (Room)")
                 ReportLine("การทำงาน","ออฟไลน์")
                 ReportLine("บัญชีผู้ใช้","เจ้าของกิจการ")
-                Text("สำรองข้อมูลและซิงค์หลายอุปกรณ์ยังไม่เปิดใช้ในรุ่นนี้",color=Gold,fontSize=12.sp)
+                Text("ระบบบันทึกออฟไลน์และคิวส่งข้อมูลขึ้นคลาวด์เปิดใช้แล้ว • การดึงข้อมูลจากอุปกรณ์อื่นยังอยู่ระหว่างพัฒนา",color=Gold,fontSize=12.sp)
             }
             if(pricingMode) {
                 Text("คำนวณจากจำนวนแผง ต้นทุนอุปกรณ์ ค่าแรง และค่าใช้จ่ายอื่น",color=Muted)
