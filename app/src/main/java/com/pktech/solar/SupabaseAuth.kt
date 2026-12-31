@@ -29,7 +29,8 @@ object SupabaseAuth {
         check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าของกิจการ" }
         val organizationId = profile.optString("organization_id")
         check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
-        val displayName = profile.optString("full_name").ifBlank { phone }\n        val rawRole = profile.optString("role").uppercase()
+        val displayName = profile.optString("full_name").ifBlank { phone }
+        val rawRole = profile.optString("role").uppercase()
         val role = when (rawRole) {
             "OWNER" -> "OWNER"
             "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
