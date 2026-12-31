@@ -99,12 +99,17 @@ private fun LoginScreen(onLogin: suspend (String, String) -> Unit) {
 
 @Composable
 private fun HomeScreen(user: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
-    val items = listOf(
+    val allItems = listOf(
         "บริการติดตั้ง" to Icons.Default.SolarPower, "ประเมินราคา" to Icons.Default.Calculate,
         "ติดตามงาน" to Icons.Default.Assignment, "ดูแลหลังการติดตั้ง" to Icons.Default.VerifiedUser,
         "ทีมช่าง" to Icons.Default.Groups, "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet,
         "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule
     )
+    val items = when (role) {
+        "OWNER" -> allItems
+        "LEAD" -> allItems.filter { it.first != "รายรับรายจ่าย" }
+        else -> allItems.filter { it.first == "ติดตามงาน" || it.first == "ดูแลหลังการติดตั้ง" }
+    }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07162B), Color(0xFF0B253A)))).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column { Text("PKtech", color = Color(0xFFFFD54F), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold); Text("โซล่าเซลล์และไฟฟ้า", color = Color(0xFF4ADE80)) }
