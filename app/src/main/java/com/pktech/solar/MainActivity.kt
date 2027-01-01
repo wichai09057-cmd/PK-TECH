@@ -339,7 +339,7 @@ private fun LoginScreen(
             AuthField(
                 identifier,
                 { identifier = it },
-                if (useEmail) "อีเมล" else "เบอร์โทรศัพท์",
+                if (useEmail) "อีเมล หรือ Username" else "เบอร์โทรศัพท์",
                 if (useEmail) Icons.Default.Email else Icons.Default.Phone
             )
             AuthField(
