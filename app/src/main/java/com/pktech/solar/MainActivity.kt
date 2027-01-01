@@ -1012,21 +1012,7 @@ private fun WageCalendar(
                 Text("บันทึก ${monthLogs.size} วัน • เบิกสะสม ${money(advance)} บาท",color=if(advance>0) Gold else Muted,fontSize=10.sp)
             }
         }
-        Divider(color=Color(0xFF294158))
-        Text("รายการวันที่มีการบันทึก",color=White,fontWeight=FontWeight.Bold,fontSize=13.sp)
-        logs.sortedByDescending { it.workDate }.take(30).forEach { x ->
-            val tech=technicians.firstOrNull { it.id==x.technicianId }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(NavyCard).padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(tech?.name ?: "ช่าง #${x.technicianId}",color=White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                    Text(java.text.SimpleDateFormat("dd/MM/yyyy",locale).format(java.util.Date(x.workDate))+" • "+(if(x.holidayDays>0) "X หยุด" else if(x.normalDays>0) "✓ ทำงาน" else "ไม่ระบุ"),color=Muted,fontSize=10.sp)
-                    Text("เบิก ${money(x.advanceSatang)} บาท • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),color=if(x.advanceSatang>0) Gold else Muted,fontSize=10.sp)
-                }
-                TextButton(onClick={onEditLog(x)}) { Icon(Icons.Default.Edit,null); Text("แก้ไข") }
-                IconButton(onClick={onDeleteLog(x)}) { Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7777)) }
-                TextButton(onClick={onTogglePaid(x)}) { Text(if(x.paid) "จ่ายแล้ว" else "จ่าย") }
-            }
-        }
+        // ซ่อนรายการวันที่มีการบันทึกตามความต้องการของผู้ใช้
     }
 }
 
