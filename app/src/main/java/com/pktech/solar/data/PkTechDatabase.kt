@@ -214,7 +214,7 @@ interface PkTechDao {
     @Query("UPDATE work_logs SET paid = :paid WHERE id = :id")
     suspend fun setWorkLogPaid(id: Long, paid: Boolean)
 
-    @Query("SELECT COALESCE(SUM(CAST(normalDays * wagePerDaySatang AS INTEGER) + CAST(holidayDays * wagePerDaySatang * 1.5 AS INTEGER) + additionalPaySatang - advanceSatang), 0) FROM work_logs WHERE technicianId = :technicianId AND paid = 0")
+    @Query("SELECT COALESCE(SUM(MAX(0, CAST(normalDays * wagePerDaySatang AS INTEGER) + CAST(holidayDays * wagePerDaySatang * 1.5 AS INTEGER) + additionalPaySatang - advanceSatang)), 0) FROM work_logs WHERE technicianId = :technicianId AND paid = 0")
     fun observeUnpaidWagesSatang(technicianId: Long): Flow<Long>
 }
 
