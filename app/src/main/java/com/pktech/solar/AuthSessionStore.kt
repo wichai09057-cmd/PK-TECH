@@ -36,7 +36,6 @@ class AuthSessionStore(context: Context) {
 
     /** Non-secret account identifier used only to prevent local tenant data mixing. */
     fun readUserId(): String? = prefs.getString("user_id", null)
-    }
 
     fun readRefreshToken(): String? {
         val raw = prefs.getString("refresh_blob", null) ?: return null
