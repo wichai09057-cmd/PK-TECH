@@ -4,6 +4,11 @@ import com.pktech.solar.AuthSession
 import com.pktech.solar.SupabaseCloudClient
 import org.json.JSONObject
 import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.time.Instant
+import java.time.OffsetDateTime
 
 data class SyncResult(
     val uploaded: Int,
@@ -99,6 +104,145 @@ class OfflineSyncEngine(
             remaining = dao.countPendingSyncItems(),
             lastError = lastError
         )
+    }
+
+
+    /**
+     * Pull company records from Supabase into the local Room database.
+     * Pending local edits are never overwritten; every cloud UUID is mapped
+     * to one stable local numeric ID for offline-first operation.
+     */
+    suspend fun pullRemote(): Int {
+        var pulled = 0
+        pulled += pullCustomers()
+        pulled += pullTechnicians()
+        pulled += pullJobs()
+        pulled += pullFinanceEntries()
+        pulled += pullWorkLogs()
+        return pulled
+    }
+
+    private suspend fun localId(type: String, cloudId: String): Long? =
+        dao.findSyncMetadataByCloudId(type, cloudId)?.localId
+
+    private suspend fun saveMapping(type: String, localId: Long, cloudId: String) {
+        val old = dao.findSyncMetadata(type, localId)
+        dao.saveSyncMetadata(SyncMetadataEntity(type, localId, cloudId, System.currentTimeMillis(), old?.updatedAt ?: System.currentTimeMillis()))
+    }
+
+    private fun dateMillis(value: String): Long {
+        return runCatching { Instant.parse(value).toEpochMilli() }.getOrElse {
+            runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrElse {
+                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value.take(10))?.time ?: System.currentTimeMillis()
+            }
+        }
+    }
+
+    private suspend fun pullCustomers(): Int {
+        var count = 0
+        val rows = cloud.select("customers")
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i); val cloudId = row.optString("id")
+            if (cloudId.isBlank()) continue
+            val existing = localId("customers", cloudId)
+            if (existing != null && dao.hasPendingSync("customers", existing)) continue
+            val item = com.pktech.solar.data.CustomerEntity(
+                id = existing ?: 0L, name = row.optString("name"),
+                phone = row.optString("phone"), address = row.optString("address"),
+                notes = row.optString("notes"), createdAt = dateMillis(row.optString("created_at"))
+            )
+            val id = dao.saveCustomer(item)
+            saveMapping("customers", id, cloudId); count++
+        }
+        return count
+    }
+
+    private suspend fun pullTechnicians(): Int {
+        var count = 0
+        val rows = cloud.select("technicians")
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i); val cloudId = row.optString("id")
+            if (cloudId.isBlank()) continue
+            val existing = localId("technicians", cloudId)
+            if (existing != null && dao.hasPendingSync("technicians", existing)) continue
+            val item = TechnicianEntity(
+                id = existing ?: 0L, name = row.optString("full_name"),
+                technicianCode = row.optString("technician_code"), phone = row.optString("phone"),
+                lineId = row.optString("line_id"), role = row.optString("role", "TECHNICIAN"),
+                dailyWageSatang = row.optLong("daily_wage_satang"), isActive = row.optBoolean("is_active", true),
+                createdAt = dateMillis(row.optString("created_at"))
+            )
+            val id = dao.saveTechnician(item)
+            saveMapping("technicians", id, cloudId); count++
+        }
+        return count
+    }
+
+    private suspend fun pullJobs(): Int {
+        var count = 0
+        val rows = cloud.select("jobs")
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i); val cloudId = row.optString("id")
+            if (cloudId.isBlank()) continue
+            val existing = localId("jobs", cloudId)
+            if (existing != null && dao.hasPendingSync("jobs", existing)) continue
+            val item = JobEntity(
+                id = existing ?: 0L, jobCode = row.optString("job_code"),
+                customerName = row.optString("customer_name"), customerPhone = row.optString("customer_phone"),
+                siteAddress = row.optString("site_address"), jobType = row.optString("job_type"),
+                description = row.optString("description"), quotedAmountSatang = row.optLong("quoted_amount_satang"),
+                status = row.optString("status", "PENDING"), createdAt = dateMillis(row.optString("created_at"))
+            )
+            val id = dao.saveJob(item)
+            saveMapping("jobs", id, cloudId); count++
+        }
+        return count
+    }
+
+    private suspend fun pullFinanceEntries(): Int {
+        var count = 0
+        val rows = cloud.select("finance_entries")
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i); val cloudId = row.optString("id")
+            if (cloudId.isBlank()) continue
+            val existing = localId("finance_entries", cloudId)
+            if (existing != null && dao.hasPendingSync("finance_entries", existing)) continue
+            val item = FinanceEntryEntity(
+                id = existing ?: 0L, kind = row.optString("kind"),
+                category = row.optString("category"), description = row.optString("description"),
+                amountSatang = row.optLong("amount_satang"), entryDate = dateMillis(row.optString("entry_date")),
+                createdAt = dateMillis(row.optString("created_at"))
+            )
+            val id = dao.upsertFinanceEntry(item)
+            saveMapping("finance_entries", id, cloudId); count++
+        }
+        return count
+    }
+
+    private suspend fun pullWorkLogs(): Int {
+        var count = 0
+        val rows = cloud.select("work_logs")
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i); val cloudId = row.optString("id")
+            if (cloudId.isBlank()) continue
+            val existing = localId("work_logs", cloudId)
+            if (existing != null && dao.hasPendingSync("work_logs", existing)) continue
+            val technicianCloudId = row.optString("technician_id")
+            val technicianId = localId("technicians", technicianCloudId) ?: continue
+            val workDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(row.optString("work_date"))?.time ?: continue
+            val item = WorkLogEntity(
+                id = existing ?: 0L, technicianId = technicianId, workDate = workDate,
+                normalDays = row.optDouble("normal_days"), holidayDays = row.optDouble("holiday_days"),
+                wagePerDaySatang = row.optLong("wage_per_day_satang"),
+                additionalPaySatang = row.optLong("additional_pay_satang"), advanceSatang = row.optLong("advance_satang"),
+                isPresent = row.optBoolean("is_present", true), clockIn = row.optString("clock_in"),
+                clockOut = row.optString("clock_out"), paid = row.optBoolean("paid"),
+                notes = row.optString("notes"), createdAt = dateMillis(row.optString("created_at"))
+            )
+            val id = dao.upsertWorkLog(item)
+            saveMapping("work_logs", id, cloudId); count++
+        }
+        return count
     }
 
     companion object {
