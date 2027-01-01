@@ -103,6 +103,21 @@ object SupabaseAuth {
     }
 
 
+    fun createTeamAccount(fullName: String, phone: String, lineId: String, role: String, dailyWageSatang: Long, username: String, password: String, accessToken: String): JSONObject {
+        require(fullName.isNotBlank()) { "กรุณากรอกชื่อทีมงาน" }
+        require(username.matches(Regex("^[a-z0-9][a-z0-9._-]{3,29}$"))) { "Username ต้องมี 4-30 ตัวอักษร" }
+        require(password.length >= 10) { "Password ต้องมีอย่างน้อย 10 ตัวอักษร" }
+        val body = JSONObject()
+            .put("full_name", fullName.trim())
+            .put("phone", phone.trim())
+            .put("line_id", lineId.trim())
+            .put("role", role.lowercase())
+            .put("daily_wage_satang", dailyWageSatang)
+            .put("username", username.trim().lowercase())
+            .put("password", password)
+        return JSONObject(request("/functions/v1/owner-create-team-account", "POST", body.toString(), accessToken))
+    }
+
     fun createTeamInvite(fullName: String, phone: String, lineId: String, role: String, dailyWageSatang: Long, accessToken: String): JSONObject {
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อทีมงาน" }
         val body = JSONObject().put("p_full_name", fullName.trim())
