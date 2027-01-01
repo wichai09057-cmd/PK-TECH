@@ -30,10 +30,11 @@ data class CustomerEntity(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "technicians", indices = [Index("phone")])
+@Entity(tableName = "technicians", indices = [Index("phone"), Index(value = ["technicianCode"], unique = true)])
 data class TechnicianEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    val technicianCode: String = "",
     val phone: String = "",
     val lineId: String = "",
     val role: String = "TECHNICIAN",
@@ -85,6 +86,10 @@ data class WorkLogEntity(
     val wagePerDaySatang: Long,
     val additionalPaySatang: Long = 0,
     val paid: Boolean = false,
+    val isPresent: Boolean = true,
+    val clockIn: String = "",
+    val clockOut: String = "",
+    val advanceSatang: Long = 0,
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
@@ -155,6 +160,9 @@ interface PkTechDao {
     @Query("SELECT * FROM technicians WHERE isActive = 1 ORDER BY name COLLATE NOCASE")
     fun observeTechnicians(): Flow<List<TechnicianEntity>>
 
+    @Query("SELECT * FROM technicians WHERE technicianCode = :code LIMIT 1")
+    suspend fun findTechnicianByCode(code: String): TechnicianEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTechnician(item: TechnicianEntity): Long
 
@@ -220,7 +228,7 @@ interface PkTechDao {
         SyncMetadataEntity::class,
         SyncOutboxEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PkTechDatabase : RoomDatabase() {
@@ -261,13 +269,25 @@ abstract class PkTechDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE technicians ADD COLUMN technicianCode TEXT NOT NULL DEFAULT ''")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_technicians_technicianCode ON technicians(technicianCode)")
+                db.execSQL("ALTER TABLE work_logs ADD COLUMN isPresent INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE work_logs ADD COLUMN clockIn TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_logs ADD COLUMN clockOut TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE work_logs ADD COLUMN advanceSatang INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE technicians SET technicianCode = 'PK-' || printf('%04d', id) WHERE technicianCode = ''")
+            }
+        }
+
         fun get(context: Context): PkTechDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PkTechDatabase::class.java,
                     "pktech-business.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }
