@@ -800,7 +800,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
             if(reportMode) {
                 val income=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}
                 val expense=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}
-                val unpaid=logs.filter{!it.paid}.sumOf{maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang)}
+                val unpaid=logs.filter{!it.paid}.sumOf{maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang)}
                 ReportLine("จำนวนลูกค้า",customers.size.toString()+" ราย")
                 ReportLine("ทีมช่างที่ใช้งาน",techs.size.toString()+" คน")
                 ReportLine("ใบงานทั้งหมด",jobs.size.toString()+" งาน")
@@ -1009,13 +1009,13 @@ private fun WageCalendar(
                 val monthLogs=logs.filter { it.technicianId==tech.id && sameMonthDay(it.workDate,1) ||
                     it.technicianId==tech.id && (1..daysInMonth).any { d -> sameMonthDay(it.workDate,d) } }
                 val advance=monthLogs.sumOf { it.advanceSatang }
-                val gross=monthLogs.sumOf { (it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang*1.5).toLong() + it.additionalPaySatang }
-                val net=monthLogs.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang*1.5).toLong() + it.additionalPaySatang - it.advanceSatang) }
+                val gross=monthLogs.sumOf { (it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang).toLong() + it.additionalPaySatang }
+                val net=monthLogs.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang).toLong() + it.additionalPaySatang - it.advanceSatang) }
                 val period20=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)<=15 }
                 val period5=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)>15 }
-                val due20=period20.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
-                val due5=period5.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
-                val unpaid=monthLogs.filter { !it.paid }.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                val due20=period20.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                val due5=period5.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                val unpaid=monthLogs.filter { !it.paid }.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
                 Text("ค่าแรงรวม ${money(gross)} • เบิก ${money(advance)} บาท",color=White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
                 Text("สุทธิต้องจ่าย ${money(net)} บาท • ค้างจ่าย ${money(unpaid)} บาท",color=if(unpaid>0) Gold else Teal,fontSize=13.sp,fontWeight=FontWeight.Bold)
                 Text("รอบวันที่ 20 (ทำงานวันที่ 1–15): ${money(due20)} บาท",color=Muted,fontSize=12.sp)
