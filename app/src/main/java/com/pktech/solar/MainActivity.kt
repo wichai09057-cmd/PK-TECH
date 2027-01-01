@@ -904,6 +904,26 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                     OutlinedTextField(value=values.getOrElse(i){""},onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 }
             }
+            if (techMode && editingTech == null) {
+                OutlinedTextField(
+                    value = teamUsername,
+                    onValueChange = { teamUsername = it.trim().lowercase() },
+                    label = { Text("Username สำหรับเข้าระบบ") },
+                    supportingText = { Text("4–30 ตัวอักษร: a-z, 0-9, จุด, _ หรือ -") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = teamPassword,
+                    onValueChange = { teamPassword = it },
+                    label = { Text("Password สำหรับเข้าระบบ (อย่างน้อย 10 ตัว)") },
+                    supportingText = { Text("เจ้าของกิจการกำหนดรหัสผ่านให้ลูกทีม") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                )
+            }
             if(message.isNotBlank()) Text(message,color=Color(0xFFFF7777))
         }},
         confirmButton={ TextButton(onClick={
