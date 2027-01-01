@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -769,9 +770,9 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                 if(wageMode) {
                     WageCalendar(
                         logs=logs, technicians=techs,
-                        onAddDate={ date ->
+                        onAddDate={ date, tech ->
                             editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null
-                            values=List(9){""}.toMutableList().also { it[2]=java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(date)) }
+                            values=List(9){""}.toMutableList().also { it[0]=tech.technicianCode; it[1]=(tech.dailyWageSatang/100.0).toString(); it[2]=java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(date)) }
                             normalDayChecked=true; holidayDayChecked=false; message=""; form=true
                         },
                         onEditLog={ x ->
@@ -931,96 +932,93 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
 private fun WageCalendar(
     logs: List<WorkLogEntity>,
     technicians: List<TechnicianEntity>,
-    onAddDate: (Long) -> Unit,
+    onAddDate: (Long, TechnicianEntity) -> Unit,
     onEditLog: (WorkLogEntity) -> Unit,
     onTogglePaid: (WorkLogEntity) -> Unit
 ) {
     val locale = java.util.Locale("th", "TH")
     var monthOffset by remember { mutableIntStateOf(0) }
-    var selectedDay by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val month = remember(monthOffset) {
         java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH,1); add(java.util.Calendar.MONTH,monthOffset) }
     }
     val year=month.get(java.util.Calendar.YEAR)
     val monthIndex=month.get(java.util.Calendar.MONTH)
     val daysInMonth=month.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
-    val firstWeekday=(month.get(java.util.Calendar.DAY_OF_WEEK)+5)%7
-    fun startOfDay(time:Long)=java.util.Calendar.getInstance().apply {
-        timeInMillis=time; set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0)
-        set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0)
+    fun dateAt(day:Int)=java.util.Calendar.getInstance().apply {
+        set(year,monthIndex,day,0,0,0); set(java.util.Calendar.MILLISECOND,0)
     }.timeInMillis
-    fun sameDay(a:Long,b:Long)=startOfDay(a)==startOfDay(b)
-    val selectedLogs=logs.filter { sameDay(it.workDate,selectedDay) }
+    fun sameMonthDay(time:Long, day:Int):Boolean {
+        val cal=java.util.Calendar.getInstance().apply { timeInMillis=time }
+        return cal.get(java.util.Calendar.YEAR)==year && cal.get(java.util.Calendar.MONTH)==monthIndex && cal.get(java.util.Calendar.DAY_OF_MONTH)==day
+    }
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             IconButton(onClick={monthOffset--}) { Icon(Icons.Default.ChevronLeft,null,tint=Teal) }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 Text(java.text.SimpleDateFormat("MMMM yyyy",locale).format(month.time),color=White,fontWeight=FontWeight.Bold,fontSize=18.sp)
-                Text("ปฏิทินค่าแรงและเวลาทำงาน",color=Muted,fontSize=11.sp)
+                Text("ตารางรายชื่อทีมช่างและวันทำงาน",color=Muted,fontSize=11.sp)
             }
             IconButton(onClick={monthOffset++}) { Icon(Icons.Default.ChevronRight,null,tint=Teal) }
         }
-        Row(Modifier.fillMaxWidth()) {
-            listOf("จ","อ","พ","พฤ","ศ","ส","อา").forEach { Text(it,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f),textAlign=TextAlign.Center) }
+        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Text("✓ ทำงาน",color=Teal,fontSize=11.sp)
+            Text("X หยุด",color=Color(0xFFFF8585),fontSize=11.sp)
+            Text("· ยังไม่บันทึก",color=Muted,fontSize=11.sp)
         }
-        val cells=(0 until firstWeekday).map { 0 }+(1..daysInMonth).toList()
-        cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                week.forEach { day ->
-                    if(day==0) Spacer(Modifier.weight(1f).aspectRatio(0.88f))
-                    else {
-                        val date=java.util.Calendar.getInstance().apply { set(year,monthIndex,day,0,0,0); set(java.util.Calendar.MILLISECOND,0) }.timeInMillis
-                        val dayLogs=logs.filter { sameDay(it.workDate,date) }
-                        val chosen=sameDay(date,selectedDay)
-                        val today=sameDay(date,System.currentTimeMillis())
+        Text("แตะช่องวันที่ของช่างเพื่อบันทึกวันทำงาน/วันหยุด และเพิ่มยอดเบิกของวันนั้น",color=Muted,fontSize=11.sp)
+        if(technicians.isEmpty()) {
+            Text("ยังไม่พบรายชื่อทีมช่าง กรุณาซิงก์ข้อมูลก่อน",color=Gold,fontSize=12.sp)
+        } else technicians.filter { it.isActive }.sortedBy { it.name }.forEach { tech ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).border(1.dp,Color(0xFF263F58),RoundedCornerShape(14.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tech.name,color=White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                        Text("รหัส ${tech.technicianCode} • ค่าแรง ${money(tech.dailyWageSatang)} บาท/วัน",color=Muted,fontSize=10.sp)
+                    }
+                    Text("วันที่ 1–${daysInMonth}",color=Muted,fontSize=10.sp)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    (1..daysInMonth).forEach { day ->
+                        val log=logs.firstOrNull { it.technicianId==tech.id && sameMonthDay(it.workDate,day) }
+                        val mark=when {
+                            log==null -> "·"
+                            log.holidayDays>0 -> "X"
+                            log.normalDays>0 -> "✓"
+                            else -> "·"
+                        }
+                        val tint=when(mark) { "✓" -> Teal; "X" -> Color(0xFFFF8585); else -> Muted }
                         Column(
-                            Modifier.weight(1f).aspectRatio(0.88f).clip(RoundedCornerShape(9.dp))
-                                .background(if(chosen) Color(0xFF155A59) else NavyCard)
-                                .border(if(chosen) 1.5.dp else if(today) 1.dp else 0.dp,if(chosen) Teal else Gold,RoundedCornerShape(9.dp))
-                                .clickable { selectedDay=date }.padding(vertical=5.dp),
-                            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)
+                            Modifier.width(36.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if(log?.advanceSatang ?: 0L > 0L) Color(0xFF554323) else Color(0xFF0B1B2D))
+                                .border(1.dp,if(log?.advanceSatang ?: 0L > 0L) Gold else Color(0xFF294158),RoundedCornerShape(8.dp))
+                                .clickable { if(log!=null) onEditLog(log) else onAddDate(dateAt(day),tech) }
+                                .padding(vertical=5.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(day.toString(),color=White,fontSize=12.sp,fontWeight=if(chosen) FontWeight.Bold else FontWeight.Normal)
-                            if(dayLogs.isNotEmpty()) {
-                                Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                                    Box(Modifier.size(5.dp).clip(CircleShape).background(Teal))
-                                    if(dayLogs.any { it.advanceSatang>0 }) Box(Modifier.size(5.dp).clip(CircleShape).background(Gold))
-                                }
-                                Text(dayLogs.size.toString()+" รายการ",color=White,fontSize=7.sp,maxLines=1)
-                            } else Spacer(Modifier.height(9.dp))
+                            Text(day.toString(),color=Muted,fontSize=9.sp)
+                            Text(mark,color=tint,fontWeight=FontWeight.ExtraBold,fontSize=15.sp)
+                            if(log?.advanceSatang ?: 0L > 0L) Text("฿",color=Gold,fontSize=8.sp)
                         }
                     }
                 }
-                repeat(7-week.size) { Spacer(Modifier.weight(1f)) }
+                val monthLogs=logs.filter { it.technicianId==tech.id && sameMonthDay(it.workDate,1) ||
+                    it.technicianId==tech.id && (1..daysInMonth).any { d -> sameMonthDay(it.workDate,d) } }
+                val advance=monthLogs.sumOf { it.advanceSatang }
+                Text("บันทึก ${monthLogs.size} วัน • เบิกสะสม ${money(advance)} บาท",color=if(advance>0) Gold else Muted,fontSize=10.sp)
             }
         }
-        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("● มีบันทึก",color=Teal,fontSize=10.sp)
-            Text("● มีเบิกเงิน",color=Gold,fontSize=10.sp)
-        }
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
-                Text(java.text.SimpleDateFormat("EEEE d MMMM yyyy",locale).format(java.util.Date(selectedDay)),color=White,fontWeight=FontWeight.Bold,fontSize=13.sp)
-                Text("รายการของวันที่เลือก",color=Muted,fontSize=10.sp)
-            }
-            Button(onClick={onAddDate(startOfDay(selectedDay))},contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp)) {
-                Icon(Icons.Default.Add,null,modifier=Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("เพิ่ม")
-            }
-        }
-        if(selectedLogs.isEmpty()) Text("วันนี้ยังไม่มีรายการ เลือกวันที่แล้วกดเพิ่มเพื่อบันทึก",color=Muted,fontSize=12.sp)
-        else selectedLogs.forEach { x ->
+        Divider(color=Color(0xFF294158))
+        Text("รายการวันที่มีการบันทึก",color=White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+        logs.sortedByDescending { it.workDate }.take(30).forEach { x ->
             val tech=technicians.firstOrNull { it.id==x.technicianId }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).border(1.dp,Color(0xFF263F58),RoundedCornerShape(14.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tech?.name ?: "ช่าง #"+x.technicianId,color=White,fontWeight=FontWeight.Bold)
-                        Text("รหัส "+(tech?.technicianCode ?: "-")+" • "+(if(x.isPresent) "มาทำงาน" else "หยุด"),color=Muted,fontSize=11.sp)
-                    }
-                    TextButton(onClick={onEditLog(x)}) { Icon(Icons.Default.Edit,null); Text("แก้ไข") }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(NavyCard).padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tech?.name ?: "ช่าง #${x.technicianId}",color=White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                    Text(java.text.SimpleDateFormat("dd/MM/yyyy",locale).format(java.util.Date(x.workDate))+" • "+(if(x.holidayDays>0) "X หยุด" else if(x.normalDays>0) "✓ ทำงาน" else "ไม่ระบุ"),color=Muted,fontSize=10.sp)
+                    Text("เบิก ${money(x.advanceSatang)} บาท • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),color=if(x.advanceSatang>0) Gold else Muted,fontSize=10.sp)
                 }
-                Text("เวลา "+x.clockIn+" – "+x.clockOut+" | ค่าแรง "+money((x.normalDays*x.wagePerDaySatang).toLong()+(x.holidayDays*x.wagePerDaySatang*1.5).toLong()+x.additionalPaySatang)+" บาท",color=White,fontSize=11.sp)
-                Text("เบิก "+money(x.advanceSatang)+" บาท | "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),color=if(x.paid) Teal else Gold,fontSize=11.sp)
-                TextButton(onClick={onTogglePaid(x)}) { Text(if(x.paid) "เปลี่ยนเป็นค้างจ่าย" else "ทำเครื่องหมายว่าจ่ายแล้ว") }
+                TextButton(onClick={onEditLog(x)}) { Icon(Icons.Default.Edit,null); Text("แก้ไข") }
+                TextButton(onClick={onTogglePaid(x)}) { Text(if(x.paid) "จ่ายแล้ว" else "จ่าย") }
             }
         }
     }
