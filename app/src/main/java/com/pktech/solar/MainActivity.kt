@@ -154,6 +154,7 @@ private fun PkTechApp(context: Context) {
         )
         selected != null -> DetailScreen(selected!!, context, session!!, onBack = { selected = null })
         else -> DashboardScreen(
+            context = context,
             username = session!!.displayName,
             role = session!!.role,
             onOpen = { selected = it },
@@ -348,7 +349,7 @@ private fun AuthField(
 private data class MenuItem(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
-private fun DashboardScreen(username: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
+private fun DashboardScreen(context: Context, username: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
     val allItems = listOf(
         MenuItem("งานติดตั้ง", "สร้างและติดตามใบงาน", Icons.Default.Assignment),
         MenuItem("ประเมินราคา", "คำนวณราคาโครงการ", Icons.Default.Calculate),
@@ -372,6 +373,11 @@ private fun DashboardScreen(username: String, role: String, onOpen: (String) -> 
             Column {
                 Text("PK TECH", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                 Text("BUSINESS MANAGEMENT", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+            TextButton(onClick = { UpdateManager.check(context) }) {
+                Icon(Icons.Default.SystemUpdate, null, tint = Teal, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("อัปเดต", color = Teal, fontSize = 12.sp)
             }
             IconButton(onClick = onLogout, modifier = Modifier.clip(CircleShape).background(NavyCard)) {
                 Icon(Icons.Default.Logout, "ออกจากระบบ", tint = White)
