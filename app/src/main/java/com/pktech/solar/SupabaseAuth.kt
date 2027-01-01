@@ -21,18 +21,18 @@ object SupabaseAuth {
         val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้")
         val userId = user.getString("id")
         val token = auth.getString("access_token")
-        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone", "GET", token = token))
+        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone,organization_id", "GET", token = token))
         check(profileRows.length() == 1) {
             "ไม่พบโปรไฟล์ผู้ใช้ กรุณาให้เจ้าของกิจการกำหนดสิทธิ์ในตาราง profiles"
         }
         val profile = profileRows.getJSONObject(0)
         // Legacy PK TECH schema stores display_name and lowercase roles; organization-scoped cloud sync
         // remains disabled until the organization migration is applied.
-        val organizationId = "legacy"
+        val organizationId = profile.optString("organization_id").ifBlank { "legacy" }
         val displayName = profile.optString("display_name").ifBlank { phone }
         val role = when (profile.optString("role").lowercase()) {
             "owner" -> "OWNER"
-            "lead" -> "LEAD"
+            "lead", "supervisor" -> "LEAD"
             "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
@@ -56,16 +56,16 @@ object SupabaseAuth {
         val userId = user.getString("id")
         val token = auth.getString("access_token")
         val rows = JSONArray(request(
-            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone",
+            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone,organization_id",
             "GET",
             token = token
         ))
         check(rows.length() == 1) { "บัญชีนี้ยังไม่มีโปรไฟล์กิจการ กรุณาให้เจ้าของกิจการอนุมัติและกำหนดสิทธิ์" }
         val profile = rows.getJSONObject(0)
-        val organizationId = "legacy"
+        val organizationId = profile.optString("organization_id").ifBlank { "legacy" }
         val role = when (profile.optString("role").lowercase()) {
             "owner" -> "OWNER"
-            "lead" -> "LEAD"
+            "lead", "supervisor" -> "LEAD"
             "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
@@ -111,7 +111,7 @@ object SupabaseAuth {
         val userId = user.getString("id")
         val token = auth.getString("access_token")
         val rows = JSONArray(request(
-            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone",
+            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone,organization_id",
             "GET",
             token = token
         ))
