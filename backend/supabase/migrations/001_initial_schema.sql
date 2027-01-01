@@ -15,7 +15,7 @@ create table if not exists public.profiles (
   organization_id uuid not null references public.organizations(id) on delete restrict,
   full_name text not null,
   display_name text,
-  phone text not null unique,
+  phone text unique,
   role text not null check (role in ('OWNER','SUPERVISOR','TECHNICIAN')),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -151,11 +151,47 @@ as $$ select coalesce(public.current_role() = 'OWNER', false) $$;
 
 create or replace function public.current_technician_id()
 returns uuid language sql stable security definer set search_path = public
-as $$
+as $
   select id from public.technicians
   where profile_id = auth.uid() and organization_id = public.current_org_id()
   limit 1
-$$;
+$;
+
+-- Create a profile for each email or phone signup and attach it to the PK TECH workspace.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_org_id uuid;
+  v_name text;
+begin
+  select id into v_org_id from public.organizations order by created_at asc limit 1;
+  if v_org_id is null then
+    insert into public.organizations(name) values ('PK TECH') returning id into v_org_id;
+  end if;
+  v_name := coalesce(
+    nullif(new.raw_user_meta_data->>'display_name',''),
+    nullif(new.raw_user_meta_data->>'full_name',''),
+    nullif(new.email,''),
+    nullif(new.phone,''),
+    'สมาชิก PK TECH'
+  );
+  insert into public.profiles(id, organization_id, full_name, display_name, phone, role, is_active)
+  values (new.id, v_org_id, v_name, v_name, nullif(new.phone,''), 'TECHNICIAN', true)
+  on conflict (id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 alter table public.organizations enable row level security;
 alter table public.profiles enable row level security;
