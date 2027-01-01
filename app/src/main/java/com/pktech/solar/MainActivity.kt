@@ -961,7 +961,7 @@ private fun WageCalendar(
             IconButton(onClick={monthOffset--}) { Icon(Icons.Default.ChevronLeft,null,tint=Teal) }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 Text(java.text.SimpleDateFormat("MMMM yyyy",locale).format(month.time),color=White,fontWeight=FontWeight.Bold,fontSize=21.sp)
-                Text("ตารางวันทำงาน • จ่ายเงินวันที่ 5 และ 20",color=Muted,fontSize=13.sp)
+                Text("ทำงานวันที่ 5–20 จ่ายวันที่ 20 • ทำงานวันที่ 21–4 จ่ายวันที่ 5",color=Muted,fontSize=13.sp)
             }
             IconButton(onClick={monthOffset++}) { Icon(Icons.Default.ChevronRight,null,tint=Teal) }
         }
@@ -1011,15 +1011,30 @@ private fun WageCalendar(
                 val advance=monthLogs.sumOf { it.advanceSatang }
                 val gross=monthLogs.sumOf { (it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang).toLong() + it.additionalPaySatang }
                 val net=monthLogs.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang).toLong() + it.additionalPaySatang - it.advanceSatang) }
-                val period20=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)<=15 }
-                val period5=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)>15 }
+                // รอบจ่ายวันที่ 20: ทำงานวันที่ 5–20 ของเดือนที่เลือก
+                val period20=monthLogs.filter {
+                    java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH) in 5..20
+                }
+                // รอบจ่ายวันที่ 5: ทำงานวันที่ 21 ของเดือนก่อน ถึงวันที่ 4 ของเดือนที่เลือก
+                val period5Start=(month.clone() as java.util.Calendar).apply {
+                    add(java.util.Calendar.MONTH,-1)
+                    set(java.util.Calendar.DAY_OF_MONTH,21)
+                    set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0)
+                    set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0)
+                }.timeInMillis
+                val period5End=(month.clone() as java.util.Calendar).apply {
+                    set(java.util.Calendar.DAY_OF_MONTH,4)
+                    set(java.util.Calendar.HOUR_OF_DAY,23); set(java.util.Calendar.MINUTE,59)
+                    set(java.util.Calendar.SECOND,59); set(java.util.Calendar.MILLISECOND,999)
+                }.timeInMillis
+                val period5=logs.filter { it.technicianId==tech.id && it.workDate in period5Start..period5End }
                 val due20=period20.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
                 val due5=period5.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
                 val unpaid=monthLogs.filter { !it.paid }.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang).toLong()+it.additionalPaySatang-it.advanceSatang) }
                 Text("ค่าแรงรวม ${money(gross)} • เบิก ${money(advance)} บาท",color=White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
                 Text("สุทธิต้องจ่าย ${money(net)} บาท • ค้างจ่าย ${money(unpaid)} บาท",color=if(unpaid>0) Gold else Teal,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                Text("รอบวันที่ 20 (ทำงานวันที่ 1–15): ${money(due20)} บาท",color=Muted,fontSize=12.sp)
-                Text("รอบวันที่ 5 เดือนถัดไป (ทำงานวันที่ 16–สิ้นเดือน): ${money(due5)} บาท",color=Muted,fontSize=12.sp)
+                Text("รอบจ่ายวันที่ 20 (ทำงานวันที่ 5–20): ${money(due20)} บาท",color=Muted,fontSize=12.sp)
+                Text("รอบจ่ายวันที่ 5 (ทำงานวันที่ 21 เดือนก่อน–วันที่ 4): ${money(due5)} บาท",color=Muted,fontSize=12.sp)
             }
         }
         // ซ่อนรายการวันที่มีการบันทึกตามความต้องการของผู้ใช้
