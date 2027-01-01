@@ -145,10 +145,10 @@ private fun PkTechApp(context: Context) {
                 withContext(Dispatchers.IO) { sessionStore.save(result) }
                 session = result
             },
-            onRegister = { identifier, password, useEmail, fullName ->
+            onRegister = { identifier, password, useEmail, fullName, inviteCode ->
                 withContext(Dispatchers.IO) {
-                    if (useEmail) SupabaseAuth.registerWithEmail(identifier, password, fullName)
-                    else SupabaseAuth.registerWithPhone(identifier, password, fullName)
+                    if (useEmail) SupabaseAuth.registerWithEmail(identifier, password, fullName, inviteCode)
+                    else SupabaseAuth.registerWithPhone(identifier, password, fullName, inviteCode)
                 }
             }
         )
@@ -230,11 +230,12 @@ private fun OwnerSetupScreen(onCreate: (String, CharArray) -> Boolean) {
 @Composable
 private fun LoginScreen(
     onLogin: suspend (String, String, Boolean) -> Unit,
-    onRegister: suspend (String, String, Boolean, String) -> Unit
+    onRegister: suspend (String, String, Boolean, String, String) -> Unit
 ) {
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
+    var inviteCode by remember { mutableStateOf("") }
     var useEmail by remember { mutableStateOf(true) }
     var registering by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
@@ -333,6 +334,7 @@ private fun LoginScreen(
 
             if (registering) {
                 AuthField(fullName, { fullName = it }, "ชื่อ–นามสกุล", Icons.Default.Person)
+                AuthField(inviteCode, { inviteCode = it.uppercase() }, "รหัสเชิญจากเจ้าของกิจการ", Icons.Default.VpnKey)
             }
             AuthField(
                 identifier,
@@ -381,6 +383,7 @@ private fun LoginScreen(
                     when {
                         identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
                         registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
+                        registering && inviteCode.isBlank() -> error = "กรุณากรอกรหัสเชิญจากเจ้าของกิจการ"
                         registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
                         registering && !useEmail -> error = "การสมัครด้วยเบอร์โทรยังไม่พร้อมใช้งาน กรุณาเลือกสมัครด้วยอีเมลก่อน เนื่องจากยังไม่ได้ตั้งค่า SMS Provider"
                         else -> {
@@ -390,8 +393,8 @@ private fun LoginScreen(
                             scope.launch {
                                 try {
                                     if (registering) {
-                                        onRegister(identifier.trim(), password, useEmail, fullName.trim())
-                                        notice = "ส่งคำขอสมัครแล้ว บัญชีจะยังเข้าใช้งานไม่ได้จนกว่าเจ้าของกิจการจะอนุมัติและกำหนดสิทธิ์"
+                                        onRegister(identifier.trim(), password, useEmail, fullName.trim(), inviteCode.trim())
+                                        notice = "สมัครเข้าทีมสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีที่สมัครไว้"
                                         registering = false
                                         password = ""
                                     } else {
@@ -446,7 +449,7 @@ private fun LoginScreen(
                 Text("ปกป้องข้อมูลด้วยระบบยืนยันตัวตน", color = Muted, fontSize = 11.sp)
             }
             Text(
-                "บัญชีใหม่ต้องรอเจ้าของกิจการอนุมัติก่อนเข้าใช้งาน",
+                "บัญชีทีมงานต้องใช้รหัสเชิญที่เจ้าของกิจการสร้างให้",
                 color = Muted,
                 fontSize = 10.sp,
                 textAlign = TextAlign.Center,
@@ -703,6 +706,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
     var editingLog by remember { mutableStateOf<WorkLogEntity?>(null) }
     var values by remember { mutableStateOf(List(6) { "" }) }
     var message by remember { mutableStateOf("") }
+    var inviteNotice by remember { mutableStateOf("") }
     var normalDayChecked by remember { mutableStateOf(true) }
     var holidayDayChecked by remember { mutableStateOf(false) }
     val customerMode = title == "ลูกค้า"
@@ -755,11 +759,12 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
         if (!supported) {
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
         } else {
-            if(customerMode || techMode || jobMode || financeMode || wageMode) {
+            if(customerMode || (techMode && session.role == "OWNER") || jobMode || financeMode || (wageMode && session.role == "OWNER")) {
                 Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(9){""}; normalDayChecked=true; holidayDayChecked=false; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
                 }
             }
+            if (inviteNotice.isNotBlank()) Text(inviteNotice, color=Gold, fontSize=12.sp)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(customerMode) customers.forEach { x ->
@@ -857,7 +862,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                 try {
                     when {
                         customerMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อลูกค้า"; return@launch }; val old=editingCustomer; val item=CustomerEntity(id=old?.id?:0,name=values[0],phone=values[1],address=values[2],notes=values[3],createdAt=old?.createdAt?:System.currentTimeMillis()); val id=dao.saveCustomer(item); syncEngine.enqueueUpsert("customers",id,org.json.JSONObject().put("name",item.name).put("phone",item.phone).put("address",item.address).put("notes",item.notes)) }
-                        techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; val item=TechnicianEntity(id=old?.id?:0,name=values[0],technicianCode=old?.technicianCode?.takeIf{it.isNotBlank()} ?: "PK-"+java.util.UUID.randomUUID().toString().replace("-","").take(8).uppercase(),phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true,createdAt=old?.createdAt?:System.currentTimeMillis()); val id=dao.saveTechnician(item); val saved=item.copy(id=id); dao.updateTechnician(saved); syncEngine.enqueueUpsert("technicians",id,org.json.JSONObject().put("full_name",saved.name).put("technician_code",saved.technicianCode).put("phone",saved.phone).put("line_id",saved.lineId).put("role",if(saved.role.uppercase().contains("LEAD") || saved.role.uppercase().contains("SUPERVISOR")) "SUPERVISOR" else "TECHNICIAN").put("daily_wage_satang",saved.dailyWageSatang).put("is_active",saved.isActive)) }
+                        techMode -> { if(session.role!="OWNER") { message="เฉพาะเจ้าของกิจการเท่านั้นที่เพิ่มทีมงานได้"; return@launch }; if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; if(old==null) { val invite=withContext(Dispatchers.IO) { SupabaseAuth.createTeamInvite(values[0],values[1],values[2],if(values[3].uppercase().contains("LEAD") || values[3].uppercase().contains("SUPERVISOR")) "lead" else "technician",amount(values[4]),session.accessToken) }; inviteNotice="รหัสเชิญ ${invite.optString("invite_code")} • ให้ลูกทีมใช้สมัครด้วยเบอร์โทรและรหัสผ่านภายใน 14 วัน"; runCatching { withContext(Dispatchers.IO) { syncEngine.pullRemote() } } } else { val item=old.copy(name=values[0],phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true); dao.updateTechnician(item); syncEngine.enqueueUpsert("technicians",item.id,org.json.JSONObject().put("full_name",item.name).put("technician_code",item.technicianCode).put("phone",item.phone).put("line_id",item.lineId).put("role",if(item.role.uppercase().contains("LEAD") || item.role.uppercase().contains("SUPERVISOR")) "SUPERVISOR" else "TECHNICIAN").put("daily_wage_satang",item.dailyWageSatang).put("is_active",true)) } }
                         jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; val old=editingJob; val item=JobEntity(id=old?.id?:0,jobCode=old?.jobCode?:"",customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]),status=old?.status?:"PENDING",createdAt=old?.createdAt?:System.currentTimeMillis()); val id=dao.saveJob(item); syncEngine.enqueueUpsert("jobs",id,org.json.JSONObject().put("job_code",item.jobCode.ifBlank{"JOB-"+id}).put("customer_name",item.customerName).put("customer_phone",item.customerPhone).put("site_address",item.siteAddress).put("job_type",item.jobType).put("description",item.description).put("quoted_amount_satang",item.quotedAmountSatang).put("status",item.status)) }
                         financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; val old=editingFinance; val item=FinanceEntryEntity(id=old?.id?:0,kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]),entryDate=old?.entryDate?:System.currentTimeMillis(),createdAt=old?.createdAt?:System.currentTimeMillis()); val id=if(old==null) dao.addFinanceEntry(item) else { dao.updateFinanceEntry(item); old.id }; syncEngine.enqueueUpsert("finance_entries",id,org.json.JSONObject().put("kind",item.kind).put("category",item.category).put("description",item.description).put("amount_satang",item.amountSatang).put("entry_date",java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(java.util.Date(item.entryDate)))) }
                         wageMode -> { val tech=techs.firstOrNull{it.technicianCode.equals(values[0].trim(),true)}; if(tech==null || amount(values[1])<=0) { message="กรอกรหัสทีมงานช่างที่มีอยู่และค่าแรงให้ถูกต้อง"; return@launch }; val id=tech.id; val old=editingLog; val parsedDate=runCatching{java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).apply{isLenient=false}.parse(values[2])?.time}.getOrNull(); if(parsedDate==null){message="วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD";return@launch}; val item=WorkLogEntity(id=old?.id?:0,technicianId=id,workDate=parsedDate,isPresent=normalDayChecked || holidayDayChecked,clockIn=values[7],clockOut=values[8],advanceSatang=amount(values[6]),wagePerDaySatang=amount(values[1]),normalDays=if(normalDayChecked) 1.0 else 0.0,holidayDays=if(holidayDayChecked) 1.0 else 0.0,additionalPaySatang=amount(values[5]),paid=old?.paid?:false); val techMap=dao.findSyncMetadata("technicians",id); if(techMap?.cloudId==null) { if(old==null) dao.addWorkLog(item) else dao.updateWorkLog(item); message="บันทึกในเครื่องแล้ว แต่ต้องซิงก์ทีมช่างก่อนส่งค่าแรงออนไลน์"; return@launch }; val logId=if(old==null) dao.addWorkLog(item) else { dao.updateWorkLog(item); old.id }; syncEngine.enqueueUpsert("work_logs",logId,org.json.JSONObject().put("technician_id",techMap.cloudId).put("work_date",java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(item.workDate))).put("normal_days",item.normalDays).put("holiday_days",item.holidayDays).put("wage_per_day_satang",item.wagePerDaySatang).put("additional_pay_satang",item.additionalPaySatang).put("advance_satang",item.advanceSatang).put("is_present",item.isPresent).put("clock_in",item.clockIn).put("clock_out",item.clockOut).put("paid",item.paid).put("notes",item.notes).put("created_by",session.userId)) }
