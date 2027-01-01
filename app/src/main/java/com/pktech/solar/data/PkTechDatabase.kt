@@ -130,6 +130,12 @@ interface PkTechDao {
     @Query("SELECT * FROM sync_metadata WHERE entityType = :entityType AND localId = :localId LIMIT 1")
     suspend fun findSyncMetadata(entityType: String, localId: Long): SyncMetadataEntity?
 
+    @Query("SELECT * FROM sync_metadata WHERE entityType = :entityType AND cloudId = :cloudId LIMIT 1")
+    suspend fun findSyncMetadataByCloudId(entityType: String, cloudId: String): SyncMetadataEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_outbox WHERE entityType = :entityType AND localId = :localId AND status = 'PENDING')")
+    suspend fun hasPendingSync(entityType: String, localId: Long): Boolean
+
     @Query("SELECT * FROM sync_outbox WHERE status = 'PENDING' ORDER BY createdAt ASC LIMIT :limit")
     suspend fun pendingSyncItems(limit: Int = 100): List<SyncOutboxEntity>
 
@@ -193,6 +199,9 @@ interface PkTechDao {
     @Insert
     suspend fun addFinanceEntry(item: FinanceEntryEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFinanceEntry(item: FinanceEntryEntity): Long
+
     @Delete
     suspend fun deleteFinanceEntry(item: FinanceEntryEntity)
 
@@ -207,6 +216,9 @@ interface PkTechDao {
 
     @Insert
     suspend fun addWorkLog(item: WorkLogEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWorkLog(item: WorkLogEntity): Long
 
     @Update
     suspend fun updateWorkLog(item: WorkLogEntity)
