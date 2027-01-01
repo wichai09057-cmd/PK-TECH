@@ -514,7 +514,14 @@ private fun AuthField(
 private data class MenuItem(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
-private fun DashboardScreen(context: Context, username: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
+private fun DashboardScreen(
+    context: Context,
+    username: String,
+    role: String,
+    onOpen: (String) -> Unit,
+    onLogout: () -> Unit
+) {
+    var menuQuery by remember { mutableStateOf("") }
     val allItems = listOf(
         MenuItem("งานติดตั้ง", "สร้างและติดตามใบงาน", Icons.Default.Assignment),
         MenuItem("ประเมินราคา", "คำนวณราคาโครงการ", Icons.Default.Calculate),
@@ -525,15 +532,25 @@ private fun DashboardScreen(context: Context, username: String, role: String, on
         MenuItem("รายงาน", "สรุปผลการดำเนินงาน", Icons.Default.Analytics),
         MenuItem("ตั้งค่าระบบ", "ความปลอดภัยและข้อมูล", Icons.Default.Settings)
     )
-    val items = when (role) {
+    val roleItems = when (role) {
         "OWNER" -> allItems
         "LEAD" -> allItems.filter { it.title != "รายรับ–รายจ่าย" && it.title != "ตั้งค่าระบบ" }
         else -> allItems.filter { it.title == "งานติดตั้ง" || it.title == "ค่าแรงและเวลาทำงาน" }
     }
-    val roleLabel = when(role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" }
+    val items = roleItems.filter {
+        menuQuery.isBlank() || it.title.contains(menuQuery.trim(), ignoreCase = true) ||
+            it.subtitle.contains(menuQuery.trim(), ignoreCase = true)
+    }
+    val roleLabel = when (role) {
+        "OWNER" -> "เจ้าของกิจการ"
+        "LEAD" -> "หัวหน้าช่าง"
+        else -> "ช่างติดตั้ง"
+    }
+
     Column(
         Modifier.fillMaxSize().background(Navy).systemBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BrandMark()
@@ -545,71 +562,122 @@ private fun DashboardScreen(context: Context, username: String, role: String, on
             IconButton(onClick = { UpdateManager.check(context) }, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(NavyCard)) {
                 Icon(Icons.Default.SystemUpdate, "ตรวจสอบอัปเดต", tint = Teal)
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
             IconButton(onClick = onLogout, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(NavyCard)) {
                 Icon(Icons.Default.Logout, "ออกจากระบบ", tint = White)
             }
         }
-        Spacer(Modifier.height(22.dp))
+
+        Spacer(Modifier.height(20.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFF126D68), Color(0xFF123B5A), Color(0xFF172C49))))
-                .border(1.dp, Color(0xFF286B70), RoundedCornerShape(24.dp)).padding(20.dp)
+                .border(1.dp, Color(0xFF286B70), RoundedCornerShape(26.dp)).padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = Color(0x3320C7A3), shape = RoundedCornerShape(50)) {
-                    Text(roleLabel.uppercase(), color = Color(0xFF8FF0D9), fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(34.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            Text("สวัสดี, $username", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(5.dp))
-            Text("พร้อมจัดการงานวันนี้แล้วหรือยัง?", color = Color(0xFFD1E8E8), fontSize = 13.sp)
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CloudDone, null, tint = Teal, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("พื้นที่ทำงาน PK TECH", color = White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("เมนูการทำงาน", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("เลือกส่วนที่ต้องการจัดการ", color = Muted, fontSize = 11.sp)
-            }
-            Text("${items.size} เมนู", color = Teal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(13.dp))
-        items.chunked(2).forEach { rowItems ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                rowItems.forEach { item ->
-                    Column(
-                        Modifier.weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0xFF142B43), Color(0xFF102238))))
-                            .border(1.dp, Color(0xFF263F58), RoundedCornerShape(20.dp))
-                            .clickable { onOpen(item.title) }.padding(15.dp).heightIn(min = 124.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x2620C7A3)), contentAlignment = Alignment.Center) {
-                            Icon(item.icon, null, tint = Teal, modifier = Modifier.size(23.dp))
-                        }
-                        Column {
-                            Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(item.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
-                        }
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.VerifiedUser, null, tint = Color(0xFF8FF0D9), modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(roleLabel, color = Color(0xFF8FF0D9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(32.dp))
+            }
+            Spacer(Modifier.height(17.dp))
+            Text("สวัสดี", color = Color(0xFFD1E8E8), fontSize = 13.sp)
+            Text(username.ifBlank { "ผู้ใช้งาน PK TECH" }, color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Spacer(Modifier.height(7.dp))
+            Text("พร้อมจัดการงานของคุณแล้ว", color = Color(0xFFD1E8E8), fontSize = 13.sp)
+            Spacer(Modifier.height(17.dp))
+            Divider(color = Color(0x5575CFC3))
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Workspaces, null, tint = Teal, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("พื้นที่ทำงาน PK TECH", color = White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.weight(1f))
+                Text("${roleItems.size} เมนูที่เข้าถึงได้", color = Color(0xFFB5D7D8), fontSize = 10.sp)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.VerifiedUser, null, tint = Teal, modifier = Modifier.size(13.dp))
+
+        Spacer(Modifier.height(23.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("เมนูหลัก", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("เลือกฟังก์ชันที่ต้องการใช้งาน", color = Muted, fontSize = 11.sp)
+            }
+            Surface(color = Color(0x2620C7A3), shape = RoundedCornerShape(50)) {
+                Text("${items.size} / ${roleItems.size}", color = Teal, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = menuQuery,
+            onValueChange = { menuQuery = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("ค้นหาเมนู เช่น ลูกค้า, ใบงาน, ค่าแรง", color = Muted, fontSize = 12.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = Teal) },
+            trailingIcon = {
+                if (menuQuery.isNotBlank()) IconButton(onClick = { menuQuery = "" }) {
+                    Icon(Icons.Default.Close, "ล้างคำค้น", tint = Muted)
+                }
+            },
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Teal, unfocusedBorderColor = Color(0xFF29445D),
+                focusedTextColor = White, unfocusedTextColor = White, cursorColor = Teal
+            )
+        )
+        Spacer(Modifier.height(14.dp))
+        if (items.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(NavyCard).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(Icons.Default.SearchOff, null, tint = Muted, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.height(8.dp))
+                Text("ไม่พบเมนูที่ค้นหา", color = White, fontWeight = FontWeight.Bold)
+                Text("ลองค้นหาด้วยคำอื่น", color = Muted, fontSize = 11.sp)
+            }
+        } else {
+            items.chunked(2).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    rowItems.forEach { item ->
+                        Column(
+                            Modifier.weight(1f).padding(bottom = 11.dp).heightIn(min = 142.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Brush.verticalGradient(listOf(Color(0xFF172F49), Color(0xFF102238))))
+                                .border(1.dp, Color(0xFF2B465F), RoundedCornerShape(20.dp))
+                                .clickable { onOpen(item.title) }.padding(15.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x2620C7A3)), contentAlignment = Alignment.Center) {
+                                    Icon(item.icon, null, tint = Teal, modifier = Modifier.size(24.dp))
+                                }
+                                Icon(Icons.Default.ArrowOutward, null, tint = Color(0xFF7893A9), modifier = Modifier.size(17.dp))
+                            }
+                            Column {
+                                Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                                Spacer(Modifier.height(5.dp))
+                                Text(item.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 2)
+                            }
+                        }
+                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(6.dp))
             Text("PK TECH • PROFESSIONAL WORKSPACE", color = Color(0xFF71869D), fontSize = 9.sp, letterSpacing = 1.sp)
         }
