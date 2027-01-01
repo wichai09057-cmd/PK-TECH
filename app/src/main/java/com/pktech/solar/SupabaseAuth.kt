@@ -21,20 +21,19 @@ object SupabaseAuth {
         val user = auth.optJSONObject("user") ?: error("ไม่พบข้อมูลผู้ใช้")
         val userId = user.getString("id")
         val token = auth.getString("access_token")
-        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active", "GET", token = token))
+        val profileRows = JSONArray(request("/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone", "GET", token = token))
         check(profileRows.length() == 1) {
             "ไม่พบโปรไฟล์ผู้ใช้ กรุณาให้เจ้าของกิจการกำหนดสิทธิ์ในตาราง profiles"
         }
         val profile = profileRows.getJSONObject(0)
-        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าของกิจการ" }
-        val organizationId = profile.optString("organization_id")
-        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
-        val displayName = profile.optString("full_name").ifBlank { phone }
-        val rawRole = profile.optString("role").uppercase()
-        val role = when (rawRole) {
-            "OWNER" -> "OWNER"
-            "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
-            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+        // Legacy PK TECH schema stores display_name and lowercase roles; organization-scoped cloud sync
+        // remains disabled until the organization migration is applied.
+        val organizationId = "legacy"
+        val displayName = profile.optString("display_name").ifBlank { phone }
+        val role = when (profile.optString("role").lowercase()) {
+            "owner" -> "OWNER"
+            "lead" -> "LEAD"
+            "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
         return AuthSession(userId, organizationId, displayName, token, auth.optString("refresh_token"), role)
@@ -57,24 +56,22 @@ object SupabaseAuth {
         val userId = user.getString("id")
         val token = auth.getString("access_token")
         val rows = JSONArray(request(
-            "/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active",
+            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone",
             "GET",
             token = token
         ))
         check(rows.length() == 1) { "บัญชีนี้ยังไม่มีโปรไฟล์กิจการ กรุณาให้เจ้าของกิจการอนุมัติและกำหนดสิทธิ์" }
         val profile = rows.getJSONObject(0)
-        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน" }
-        val organizationId = profile.optString("organization_id")
-        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
-        val role = when (profile.optString("role").uppercase()) {
-            "OWNER" -> "OWNER"
-            "LEAD", "SUPERVISOR", "MANAGER" -> "LEAD"
-            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+        val organizationId = "legacy"
+        val role = when (profile.optString("role").lowercase()) {
+            "owner" -> "OWNER"
+            "lead" -> "LEAD"
+            "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
         return AuthSession(
             userId, organizationId,
-            profile.optString("full_name").ifBlank { email },
+            profile.optString("display_name").ifBlank { email },
             token, auth.optString("refresh_token"), role
         )
     }
@@ -87,7 +84,7 @@ object SupabaseAuth {
         request("/auth/v1/signup", "POST", JSONObject()
             .put("email", email)
             .put("password", password)
-            .put("data", JSONObject().put("full_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("registration_status", "PENDING_APPROVAL"))
             .toString())
     }
 
@@ -114,24 +111,22 @@ object SupabaseAuth {
         val userId = user.getString("id")
         val token = auth.getString("access_token")
         val rows = JSONArray(request(
-            "/rest/v1/profiles?id=eq.$userId&select=role,organization_id,full_name,is_active",
+            "/rest/v1/profiles?id=eq.$userId&select=role,display_name,phone",
             "GET",
             token = token
         ))
         check(rows.length() == 1) { "ไม่พบโปรไฟล์ผู้ใช้ กรุณาติดต่อผู้ดูแลระบบ" }
         val profile = rows.getJSONObject(0)
-        check(profile.optBoolean("is_active", false)) { "บัญชีนี้ถูกระงับการใช้งาน" }
-        val organizationId = profile.optString("organization_id")
-        check(organizationId.isNotBlank()) { "บัญชีนี้ยังไม่ได้ผูกกับกิจการ" }
-        val role = when (profile.optString("role").uppercase()) {
-            "OWNER" -> "OWNER"
-            "SUPERVISOR", "LEAD", "MANAGER" -> "LEAD"
-            "TECHNICIAN", "TECH" -> "TECHNICIAN"
+        val organizationId = "legacy"
+        val role = when (profile.optString("role").lowercase()) {
+            "owner" -> "OWNER"
+            "lead" -> "LEAD"
+            "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
         return AuthSession(
             userId, organizationId,
-            profile.optString("full_name").ifBlank { user.optString("phone") },
+            profile.optString("display_name").ifBlank { user.optString("phone") },
             token, auth.optString("refresh_token").ifBlank { refreshToken }, role
         )
     }
