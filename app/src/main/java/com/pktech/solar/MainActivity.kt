@@ -243,6 +243,7 @@ private fun LoginScreen(
     var notice by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     AuthBackdrop {
         Column(
@@ -294,6 +295,20 @@ private fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
+            if (!registering) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("☀ โซลาร์เซลล์", "⚡ ระบบไฟฟ้า", "✓ ดูแลหลังติดตั้ง").forEach { item ->
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF102D43),
+                            shape = RoundedCornerShape(10.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF24516A))
+                        ) {
+                            Text(item, modifier = Modifier.padding(vertical = 9.dp, horizontal = 3.dp), color = White, fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
 
             Row(
                 Modifier.fillMaxWidth()
@@ -373,6 +388,33 @@ private fun LoginScreen(
                         Icon(Icons.Default.CheckCircle, null, tint = Teal, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(notice, color = Color(0xFF9DE8D7), fontSize = 12.sp)
+                    }
+                }
+            }
+
+            if (!registering) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF0A1A2C),
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF28506A))
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("สอบถามบริการ / ขอใบเสนอราคา", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Call, null, tint = Teal, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:0648451388"))) }) {
+                                Text("064-845-1388", color = White, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text("โทรสอบถาม", color = Teal, fontSize = 11.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Chat, null, tint = Teal, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("LINE ID: 0820478407", color = Muted, fontSize = 13.sp)
+                        }
                     }
                 }
             }
