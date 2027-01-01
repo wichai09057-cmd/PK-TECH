@@ -784,7 +784,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
             if(reportMode) {
                 val income=entries.filter{it.kind=="INCOME"}.sumOf{it.amountSatang}
                 val expense=entries.filter{it.kind=="EXPENSE"}.sumOf{it.amountSatang}
-                val unpaid=logs.filter{!it.paid}.sumOf{(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang}
+                val unpaid=logs.filter{!it.paid}.sumOf{maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang)}
                 ReportLine("จำนวนลูกค้า",customers.size.toString()+" ราย")
                 ReportLine("ทีมช่างที่ใช้งาน",techs.size.toString()+" คน")
                 ReportLine("ใบงานทั้งหมด",jobs.size.toString()+" งาน")
