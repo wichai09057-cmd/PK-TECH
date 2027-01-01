@@ -26,9 +26,16 @@ class AuthSessionStore(context: Context) {
         val packed = JSONObject()
             .put("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
             .put("data", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-        check(prefs.edit().putString("refresh_blob", packed.toString()).commit()) {
+        check(prefs.edit()
+            .putString("refresh_blob", packed.toString())
+            .putString("user_id", session.userId)
+            .commit()) {
             "ไม่สามารถบันทึกเซสชันอย่างปลอดภัยได้"
         }
+    }
+
+    /** Non-secret account identifier used only to prevent local tenant data mixing. */
+    fun readUserId(): String? = prefs.getString("user_id", null)
     }
 
     fun readRefreshToken(): String? {
