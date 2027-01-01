@@ -5,10 +5,8 @@ import com.pktech.solar.SupabaseCloudClient
 import org.json.JSONObject
 import java.util.UUID
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.time.Instant
-import java.time.OffsetDateTime
+import java.util.TimeZone
 
 data class SyncResult(
     val uploaded: Int,
@@ -131,11 +129,22 @@ class OfflineSyncEngine(
     }
 
     private fun dateMillis(value: String): Long {
-        return runCatching { Instant.parse(value).toEpochMilli() }.getOrElse {
-            runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrElse {
-                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value.take(10))?.time ?: System.currentTimeMillis()
-            }
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd"
+        )
+        for (pattern in patterns) {
+            val parsed = runCatching {
+                SimpleDateFormat(pattern, Locale.US).apply {
+                    if (pattern.endsWith("'Z'")) timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }.parse(value)?.time
+            }.getOrNull()
+            if (parsed != null) return parsed
         }
+        return System.currentTimeMillis()
     }
 
     private suspend fun pullCustomers(): Int {
