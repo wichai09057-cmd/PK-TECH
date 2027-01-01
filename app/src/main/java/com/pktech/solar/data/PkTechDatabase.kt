@@ -272,12 +272,12 @@ abstract class PkTechDatabase : RoomDatabase() {
         private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE technicians ADD COLUMN technicianCode TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE technicians SET technicianCode = 'PK-' || printf('%04d', id) WHERE technicianCode = ''")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_technicians_technicianCode ON technicians(technicianCode)")
                 db.execSQL("ALTER TABLE work_logs ADD COLUMN isPresent INTEGER NOT NULL DEFAULT 1")
                 db.execSQL("ALTER TABLE work_logs ADD COLUMN clockIn TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE work_logs ADD COLUMN clockOut TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE work_logs ADD COLUMN advanceSatang INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("UPDATE technicians SET technicianCode = 'PK-' || printf('%04d', id) WHERE technicianCode = ''")
             }
         }
 
