@@ -737,8 +737,9 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
             Surface(color=Color(0x2620C7A3),shape=RoundedCornerShape(13.dp),onClick={
                 scope.launch(Dispatchers.IO) {
                     val result = syncEngine.pushPending()
+                    val received = runCatching { syncEngine.pullRemote() }.getOrElse { 0 }
                     withContext(Dispatchers.Main) {
-                        message = result.lastError ?: "ซิงก์สำเร็จ ${result.uploaded} รายการ • ค้าง ${result.remaining} รายการ"
+                        message = result.lastError ?: "ซิงก์สำเร็จ ส่ง ${result.uploaded} • รับ ${received} รายการ • ค้าง ${result.remaining}"
                     }
                 }
             }) {
