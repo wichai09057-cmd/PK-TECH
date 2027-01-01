@@ -228,6 +228,15 @@ interface PkTechDao {
 
     @Query("SELECT COALESCE(SUM(MAX(0, CAST(normalDays * wagePerDaySatang AS INTEGER) + CAST(holidayDays * wagePerDaySatang * 1.5 AS INTEGER) + additionalPaySatang - advanceSatang)), 0) FROM work_logs WHERE technicianId = :technicianId AND paid = 0")
     fun observeUnpaidWagesSatang(technicianId: Long): Flow<Long>
+
+    // Clear all tenant-owned records and pending sync operations before another account uses this device.
+    @Query("DELETE FROM sync_outbox") suspend fun clearSyncOutbox()
+    @Query("DELETE FROM sync_metadata") suspend fun clearSyncMetadata()
+    @Query("DELETE FROM work_logs") suspend fun clearWorkLogs()
+    @Query("DELETE FROM finance_entries") suspend fun clearFinanceEntries()
+    @Query("DELETE FROM jobs") suspend fun clearJobs()
+    @Query("DELETE FROM technicians") suspend fun clearTechnicians()
+    @Query("DELETE FROM customers") suspend fun clearCustomers()
 }
 
 @Database(
