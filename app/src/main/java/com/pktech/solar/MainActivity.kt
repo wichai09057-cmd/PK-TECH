@@ -242,58 +242,223 @@ private fun LoginScreen(
     var notice by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
     AuthBackdrop {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xF2112035)).border(1.dp, Color(0xFF29435B), RoundedCornerShape(28.dp)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BrandMark() }
-            Text("PK TECH", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text(if (registering) "สมัครสมาชิก" else "ยินดีต้อนรับกลับ", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text(if (registering) "ส่งข้อมูลให้เจ้าของกิจการตรวจสอบและอนุมัติ" else "ระบบบริหารงานโซลาร์เซลล์และไฟฟ้า", color = Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
-                else OutlinedButton(onClick = { useEmail = false; identifier = ""; error = ""; notice = "" }, modifier = Modifier.weight(1f)) { Text("เบอร์โทรศัพท์") }
-                if (useEmail) Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("อีเมล") }
-                else OutlinedButton(onClick = { useEmail = true; identifier = ""; error = ""; notice = "" }, modifier = Modifier.weight(1f)) { Text("อีเมล") }
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(30.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xF21A3048), Color(0xF20D1D31))))
+                .border(1.dp, Color(0xFF34516B), RoundedCornerShape(30.dp))
+                .padding(horizontal = 22.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(15.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) { BrandMark() }
+
+            Text(
+                "PK TECH",
+                color = White,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 3.sp,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "SOLAR • ELECTRICAL • SERVICE",
+                color = Teal,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.8.sp,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (registering) "สร้างบัญชีผู้ใช้งาน" else "ยินดีต้อนรับกลับ",
+                color = White,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                if (registering) "กรอกข้อมูลเพื่อส่งคำขอเข้าใช้งานระบบ" else "เข้าสู่ระบบเพื่อจัดการงานของคุณ",
+                color = Muted,
+                fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF09182A))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (!useEmail) {
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f).height(43.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        colors = ButtonDefaults.buttonColors(disabledContainerColor = Teal, disabledContentColor = Navy)
+                    ) { Text("เบอร์โทรศัพท์", fontWeight = FontWeight.Bold) }
+                } else {
+                    TextButton(
+                        onClick = { useEmail = false; identifier = ""; error = ""; notice = "" },
+                        modifier = Modifier.weight(1f).height(43.dp)
+                    ) { Text("เบอร์โทรศัพท์", color = Muted) }
+                }
+                if (useEmail) {
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f).height(43.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        colors = ButtonDefaults.buttonColors(disabledContainerColor = Teal, disabledContentColor = Navy)
+                    ) { Text("อีเมล", fontWeight = FontWeight.Bold) }
+                } else {
+                    TextButton(
+                        onClick = { useEmail = true; identifier = ""; error = ""; notice = "" },
+                        modifier = Modifier.weight(1f).height(43.dp)
+                    ) { Text("อีเมล", color = Muted) }
+                }
             }
-            if (registering) AuthField(fullName, { fullName = it }, "ชื่อ–นามสกุล", Icons.Default.Person)
-            AuthField(identifier, { identifier = it }, if (useEmail) "อีเมล" else "เบอร์โทรศัพท์", if (useEmail) Icons.Default.Email else Icons.Default.Phone)
-            AuthField(password, { password = it }, if (registering) "กำหนดรหัสผ่าน (อย่างน้อย 8 ตัว)" else "รหัสผ่าน", Icons.Default.Lock, visible) { visible = !visible }
-            if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 13.sp)
-            if (notice.isNotBlank()) Text(notice, color = Teal, fontSize = 13.sp)
-            Button(enabled = !loading, onClick = {
-                when {
-                    identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
-                    registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
-                    registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                    registering && !useEmail -> error = "การสมัครด้วยเบอร์โทรยังไม่พร้อมใช้งาน กรุณาเลือกสมัครด้วยอีเมลก่อน เนื่องจากยังไม่ได้ตั้งค่า SMS Provider"
-                    else -> {
-                        loading = true; error = ""; notice = ""
-                        scope.launch {
-                            try {
-                                if (registering) {
-                                    onRegister(identifier.trim(), password, useEmail, fullName.trim())
-                                    notice = "ส่งคำขอสมัครแล้ว บัญชีจะยังเข้าใช้งานไม่ได้จนกว่าเจ้าของกิจการจะอนุมัติและกำหนดสิทธิ์"
-                                    registering = false
-                                    password = ""
-                                } else {
-                                    onLogin(identifier.trim(), password, useEmail)
-                                }
-                            } catch (e: Exception) { error = e.message ?: if (registering) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ" }
-                            finally { loading = false; if (!registering) password = "" }
-                        }
+
+            if (registering) {
+                AuthField(fullName, { fullName = it }, "ชื่อ–นามสกุล", Icons.Default.Person)
+            }
+            AuthField(
+                identifier,
+                { identifier = it },
+                if (useEmail) "อีเมล" else "เบอร์โทรศัพท์",
+                if (useEmail) Icons.Default.Email else Icons.Default.Phone
+            )
+            AuthField(
+                password,
+                { password = it },
+                if (registering) "กำหนดรหัสผ่าน (อย่างน้อย 8 ตัว)" else "รหัสผ่าน",
+                Icons.Default.Lock,
+                visible
+            ) { visible = !visible }
+
+            if (error.isNotBlank()) {
+                Surface(
+                    color = Color(0x332F111B),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D4654))
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ErrorOutline, null, tint = Color(0xFFFF8585), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(error, color = Color(0xFFFFA0A0), fontSize = 12.sp)
                     }
                 }
-            }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(15.dp)) {
-                if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else { Icon(if (registering) Icons.Default.PersonAdd else Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(9.dp)); Text(if (registering) "ส่งคำขอสมัครสมาชิก" else "เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.Bold) }
             }
-            TextButton(onClick = { registering = !registering; error = ""; notice = ""; password = "" }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (registering) "มีบัญชีแล้ว? เข้าสู่ระบบ" else "ยังไม่มีบัญชี? สมัครสมาชิก", color = Gold, fontWeight = FontWeight.Bold)
+            if (notice.isNotBlank()) {
+                Surface(
+                    color = Color(0x2220C7A3),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF287E72))
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, null, tint = Teal, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(notice, color = Color(0xFF9DE8D7), fontSize = 12.sp)
+                    }
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-                Text("บัญชีใหม่ต้องรอเจ้าของกิจการอนุมัติก่อนเข้าใช้งาน", color = Muted, fontSize = 11.sp)
+
+            Button(
+                enabled = !loading,
+                onClick = {
+                    when {
+                        identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
+                        registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
+                        registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
+                        registering && !useEmail -> error = "การสมัครด้วยเบอร์โทรยังไม่พร้อมใช้งาน กรุณาเลือกสมัครด้วยอีเมลก่อน เนื่องจากยังไม่ได้ตั้งค่า SMS Provider"
+                        else -> {
+                            loading = true
+                            error = ""
+                            notice = ""
+                            scope.launch {
+                                try {
+                                    if (registering) {
+                                        onRegister(identifier.trim(), password, useEmail, fullName.trim())
+                                        notice = "ส่งคำขอสมัครแล้ว บัญชีจะยังเข้าใช้งานไม่ได้จนกว่าเจ้าของกิจการจะอนุมัติและกำหนดสิทธิ์"
+                                        registering = false
+                                        password = ""
+                                    } else {
+                                        onLogin(identifier.trim(), password, useEmail)
+                                    }
+                                } catch (e: Exception) {
+                                    error = e.message ?: if (registering) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ"
+                                } finally {
+                                    loading = false
+                                    if (!registering) password = ""
+                                }
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Navy)
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(Modifier.size(21.dp), color = Navy, strokeWidth = 2.dp)
+                } else {
+                    Icon(if (registering) Icons.Default.PersonAdd else Icons.AutoMirrored.Filled.Login, null)
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        if (registering) "ส่งคำขอสมัครสมาชิก" else "เข้าสู่ระบบ",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp
+                    )
+                }
             }
-            Text("Google และ LINE Login จะเปิดใช้หลังตั้งค่า OAuth ของผู้ให้บริการ", color = Gold, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+
+            TextButton(
+                onClick = { registering = !registering; error = ""; notice = ""; password = "" },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (registering) "มีบัญชีแล้ว? เข้าสู่ระบบ" else "ยังไม่มีบัญชี? สมัครสมาชิก",
+                    color = Gold,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Divider(color = Color(0xFF294158), thickness = 1.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("ปกป้องข้อมูลด้วยระบบยืนยันตัวตน", color = Muted, fontSize = 11.sp)
+            }
+            Text(
+                "บัญชีใหม่ต้องรอเจ้าของกิจการอนุมัติก่อนเข้าใช้งาน",
+                color = Muted,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "Google และ LINE Login จะเปิดใช้หลังตั้งค่า OAuth ของผู้ให้บริการ",
+                color = Gold,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
