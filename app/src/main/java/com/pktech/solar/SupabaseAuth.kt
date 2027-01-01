@@ -42,10 +42,12 @@ object SupabaseAuth {
 
 
     fun signInWithEmail(emailInput: String, password: String): AuthSession {
-        val email = emailInput.trim().lowercase()
-        require(email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))) {
-            "กรุณากรอกอีเมลให้ถูกต้อง"
+        val raw = emailInput.trim().lowercase()
+        val email = if (raw.contains("@")) raw else {
+            require(raw.matches(Regex("^[a-z0-9][a-z0-9._-]{3,29}$"))) { "กรุณากรอก Username หรืออีเมลให้ถูกต้อง" }
+            "$raw@accounts.pktech.invalid"
         }
+        require(email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))) { "กรุณากรอก Username หรืออีเมลให้ถูกต้อง" }
         require(password.isNotBlank()) { "กรุณากรอกรหัสผ่าน" }
         val auth = JSONObject(request(
             "/auth/v1/token?grant_type=password",
