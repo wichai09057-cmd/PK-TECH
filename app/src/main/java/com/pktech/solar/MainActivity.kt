@@ -413,7 +413,7 @@ private fun LoginScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Chat, null, tint = Teal, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("LINE ID: 0820478407", color = Muted, fontSize = 13.sp)
+                            Text("LINE ID: 0648451388", color = Muted, fontSize = 13.sp)
                         }
                     }
                 }
