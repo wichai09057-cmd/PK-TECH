@@ -269,7 +269,7 @@ private fun LoginScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                "SOLAR • ELECTRICAL • SERVICE",
+                "SOLAR ENERGY  •  ELECTRICAL  •  AFTERCARE",
                 color = Teal,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
@@ -280,7 +280,7 @@ private fun LoginScreen(
 
             Spacer(Modifier.height(2.dp))
             Text(
-                if (registering) "สร้างบัญชีผู้ใช้งาน" else "ยินดีต้อนรับกลับ",
+                if (registering) "สร้างบัญชีผู้ใช้งาน" else "ยินดีต้อนรับสู่ PK TECH",
                 color = White,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -288,7 +288,7 @@ private fun LoginScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                if (registering) "กรอกข้อมูลเพื่อส่งคำขอเข้าใช้งานระบบ" else "เข้าสู่ระบบเพื่อจัดการงานของคุณ",
+                if (registering) "กรอกข้อมูลเพื่อส่งคำขอเข้าใช้งานระบบ" else "บริการติดตั้งโซลาร์เซลล์และระบบไฟฟ้า พร้อมดูแลงานอย่างมืออาชีพ",
                 color = Muted,
                 fontSize = 13.sp,
                 modifier = Modifier.fillMaxWidth(),
@@ -427,15 +427,20 @@ private fun LoginScreen(
                 }
             }
 
-            TextButton(
-                onClick = { registering = !registering; error = ""; notice = ""; password = "" },
-                modifier = Modifier.fillMaxWidth()
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF0A1A2C),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF294158))
             ) {
-                Text(
-                    if (registering) "มีบัญชีแล้ว? เข้าสู่ระบบ" else "ยังไม่มีบัญชี? สมัครสมาชิก",
-                    color = Gold,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.SupportAgent, null, tint = Teal, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("ต้องการใช้บริการ PK TECH?", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("บัญชีเข้าใช้งานทีมงานรับจากเจ้าของกิจการ", color = Muted, fontSize = 11.sp)
+                    }
+                }
             }
 
             Divider(color = Color(0xFF294158), thickness = 1.dp)
@@ -449,14 +454,14 @@ private fun LoginScreen(
                 Text("ปกป้องข้อมูลด้วยระบบยืนยันตัวตน", color = Muted, fontSize = 11.sp)
             }
             Text(
-                "บัญชีทีมงานต้องใช้รหัสเชิญที่เจ้าของกิจการสร้างให้",
+                "บัญชีทีมงานสร้างและกำหนดรหัสผ่านโดยเจ้าของกิจการ",
                 color = Muted,
                 fontSize = 10.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "Google และ LINE Login จะเปิดใช้หลังตั้งค่า OAuth ของผู้ให้บริการ",
+                "สอบถามบริการติดตั้งและดูแลหลังการขาย ติดต่อ PK TECH",
                 color = Gold,
                 fontSize = 10.sp,
                 textAlign = TextAlign.Center,
