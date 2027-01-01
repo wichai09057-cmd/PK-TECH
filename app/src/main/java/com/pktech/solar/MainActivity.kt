@@ -256,284 +256,191 @@ private fun LoginScreen(
     onLogin: suspend (String, String, Boolean) -> Unit,
     onRegister: suspend (String, String, Boolean, String, String) -> Unit
 ) {
-    var identifier by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var fullName by remember { mutableStateOf("") }
-    var inviteCode by remember { mutableStateOf("") }
-    var useEmail by remember { mutableStateOf(true) }
-    var registering by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     AuthBackdrop {
-        Column(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xF21A3048), Color(0xF20D1D31))))
-                .border(1.dp, Color(0xFF34516B), RoundedCornerShape(30.dp))
-                .padding(horizontal = 22.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) { BrandMark() }
+            BrandMark()
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "PK TECH",
+            color = White,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 3.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "SOLAR ENERGY  •  ELECTRICAL  •  AFTERCARE",
+            color = Teal,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
 
-            Text(
-                "PK TECH",
-                color = White,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 3.sp,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "SOLAR ENERGY  •  ELECTRICAL  •  AFTERCARE",
-                color = Teal,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.8.sp,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(2.dp))
-            Text(
-                if (registering) "สร้างบัญชีผู้ใช้งาน" else "ยินดีต้อนรับสู่ PK TECH",
-                color = White,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                if (registering) "กรอกข้อมูลเพื่อส่งคำขอเข้าใช้งานระบบ" else "บริการติดตั้งโซลาร์เซลล์และระบบไฟฟ้า พร้อมดูแลงานอย่างมืออาชีพ",
-                color = Muted,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            if (!registering) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    listOf("☀ โซลาร์เซลล์", "⚡ ระบบไฟฟ้า", "✓ ดูแลหลังติดตั้ง").forEach { item ->
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            color = Color(0xFF102D43),
-                            shape = RoundedCornerShape(10.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF24516A))
-                        ) {
-                            Text(item, modifier = Modifier.padding(vertical = 9.dp, horizontal = 3.dp), color = White, fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF09182A))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFF122A40),
+            shape = RoundedCornerShape(26.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF31516A))
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (!useEmail) {
-                    Button(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.weight(1f).height(43.dp),
-                        shape = RoundedCornerShape(11.dp),
-                        colors = ButtonDefaults.buttonColors(disabledContainerColor = Teal, disabledContentColor = Navy)
-                    ) { Text("เบอร์โทรศัพท์", fontWeight = FontWeight.Bold) }
-                } else {
-                    TextButton(
-                        onClick = { useEmail = false; identifier = ""; error = ""; notice = "" },
-                        modifier = Modifier.weight(1f).height(43.dp)
-                    ) { Text("เบอร์โทรศัพท์", color = Muted) }
-                }
-                if (useEmail) {
-                    Button(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.weight(1f).height(43.dp),
-                        shape = RoundedCornerShape(11.dp),
-                        colors = ButtonDefaults.buttonColors(disabledContainerColor = Teal, disabledContentColor = Navy)
-                    ) { Text("อีเมล", fontWeight = FontWeight.Bold) }
-                } else {
-                    TextButton(
-                        onClick = { useEmail = true; identifier = ""; error = ""; notice = "" },
-                        modifier = Modifier.weight(1f).height(43.dp)
-                    ) { Text("อีเมล", color = Muted) }
-                }
-            }
-
-            if (registering) {
-                AuthField(fullName, { fullName = it }, "ชื่อ–นามสกุล", Icons.Default.Person)
-                AuthField(inviteCode, { inviteCode = it.uppercase() }, "รหัสเชิญจากเจ้าของกิจการ", Icons.Default.VpnKey)
-            }
-            AuthField(
-                identifier,
-                { identifier = it },
-                if (useEmail) "อีเมล หรือ Username" else "เบอร์โทรศัพท์",
-                if (useEmail) Icons.Default.Email else Icons.Default.Phone
-            )
-            AuthField(
-                password,
-                { password = it },
-                if (registering) "กำหนดรหัสผ่าน (อย่างน้อย 8 ตัว)" else "รหัสผ่าน",
-                Icons.Default.Lock,
-                visible
-            ) { visible = !visible }
-
-            if (error.isNotBlank()) {
-                Surface(
-                    color = Color(0x332F111B),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D4654))
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ErrorOutline, null, tint = Color(0xFFFF8585), modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(error, color = Color(0xFFFFA0A0), fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0x3320C7A3)
+                    ) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = Teal,
+                            modifier = Modifier.padding(10.dp).size(21.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("เข้าสู่ระบบ", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("ยินดีต้อนรับกลับสู่พื้นที่ทำงานของคุณ", color = Muted, fontSize = 11.sp)
                     }
                 }
-            }
-            if (notice.isNotBlank()) {
-                Surface(
-                    color = Color(0x2220C7A3),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF287E72))
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, null, tint = Teal, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(notice, color = Color(0xFF9DE8D7), fontSize = 12.sp)
-                    }
-                }
-            }
 
-            if (!registering) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF0A1A2C),
-                    shape = RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF28506A))
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("สอบถามบริการ / ขอใบเสนอราคา", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Call, null, tint = Teal, modifier = Modifier.size(18.dp))
+                AuthField(
+                    username,
+                    { username = it; error = "" },
+                    "ชื่อผู้ใช้ (Username)",
+                    Icons.Default.Person
+                )
+                AuthField(
+                    password,
+                    { password = it; error = "" },
+                    "รหัสผ่าน",
+                    Icons.Default.Lock,
+                    visible
+                ) { visible = !visible }
+
+                if (error.isNotBlank()) {
+                    Surface(
+                        color = Color(0x332F111B),
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D4654))
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(11.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.ErrorOutline, null, tint = Color(0xFFFF8585), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:0648451388"))) }) {
-                                Text("064-845-1388", color = White, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Text("โทรสอบถาม", color = Teal, fontSize = 11.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Chat, null, tint = Teal, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("LINE ID: 0648451388", color = Muted, fontSize = 13.sp)
+                            Text(error, color = Color(0xFFFFA0A0), fontSize = 12.sp)
                         }
                     }
                 }
-            }
 
-            Button(
-                enabled = !loading,
-                onClick = {
-                    when {
-                        identifier.isBlank() || password.isBlank() -> error = "กรุณากรอกข้อมูลให้ครบ"
-                        registering && fullName.isBlank() -> error = "กรุณากรอกชื่อ–นามสกุล"
-                        registering && inviteCode.isBlank() -> error = "กรุณากรอกรหัสเชิญจากเจ้าของกิจการ"
-                        registering && password.length < 8 -> error = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"
-                        registering && !useEmail -> error = "การสมัครด้วยเบอร์โทรยังไม่พร้อมใช้งาน กรุณาเลือกสมัครด้วยอีเมลก่อน เนื่องจากยังไม่ได้ตั้งค่า SMS Provider"
-                        else -> {
-                            loading = true
-                            error = ""
-                            notice = ""
-                            scope.launch {
-                                try {
-                                    if (registering) {
-                                        onRegister(identifier.trim(), password, useEmail, fullName.trim(), inviteCode.trim())
-                                        notice = "สมัครเข้าทีมสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีที่สมัครไว้"
-                                        registering = false
+                Button(
+                    enabled = !loading,
+                    onClick = {
+                        when {
+                            username.isBlank() -> error = "กรุณากรอกชื่อผู้ใช้"
+                            password.isBlank() -> error = "กรุณากรอกรหัสผ่าน"
+                            else -> {
+                                loading = true
+                                error = ""
+                                scope.launch {
+                                    try {
+                                        onLogin(username.trim(), password, true)
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง"
+                                    } finally {
+                                        loading = false
                                         password = ""
-                                    } else {
-                                        onLogin(identifier.trim(), password, useEmail)
                                     }
-                                } catch (e: Exception) {
-                                    error = e.message ?: if (registering) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ"
-                                } finally {
-                                    loading = false
-                                    if (!registering) password = ""
                                 }
                             }
                         }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Navy)
-            ) {
-                if (loading) {
-                    CircularProgressIndicator(Modifier.size(21.dp), color = Navy, strokeWidth = 2.dp)
-                } else {
-                    Icon(if (registering) Icons.Default.PersonAdd else Icons.AutoMirrored.Filled.Login, null)
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        if (registering) "ส่งคำขอสมัครสมาชิก" else "เข้าสู่ระบบ",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
+                    },
+                    modifier = Modifier.fillMaxWidth().height(55.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Teal,
+                        contentColor = Navy,
+                        disabledContainerColor = Color(0xFF287E72)
                     )
-                }
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF0A1A2C),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF294158))
-            ) {
-                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.SupportAgent, null, tint = Teal, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("ต้องการใช้บริการ PK TECH?", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("บัญชีเข้าใช้งานทีมงานรับจากเจ้าของกิจการ", color = Muted, fontSize = 11.sp)
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(Modifier.size(21.dp), color = Navy, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Login, null)
+                        Spacer(Modifier.width(9.dp))
+                        Text("เข้าสู่ระบบอย่างปลอดภัย", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                 }
-            }
 
-            Divider(color = Color(0xFF294158), thickness = 1.dp)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("ปกป้องข้อมูลด้วยระบบยืนยันตัวตน", color = Muted, fontSize = 11.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Shield, null, tint = Teal, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("ระบบรักษาความปลอดภัยสำหรับสมาชิก PK TECH", color = Muted, fontSize = 10.sp)
+                }
             }
-            Text(
-                "บัญชีทีมงานสร้างและกำหนดรหัสผ่านโดยเจ้าของกิจการ",
-                color = Muted,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                "สอบถามบริการติดตั้งและดูแลหลังการขาย ติดต่อ PK TECH",
-                color = Gold,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFF0C1D30),
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF294158))
+        ) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.SupportAgent, null, tint = Teal, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("ต้องการความช่วยเหลือ?", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("บัญชีเข้าใช้งานสร้างและกำหนดโดยเจ้าของกิจการ", color = Muted, fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Call, null, tint = Teal, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:0648451388")))
+                    }) {
+                        Text("064-845-1388", color = White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text("LINE ID: 0648451388", color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+
+        Text(
+            "PK TECH  •  PROFESSIONAL SERVICE",
+            color = Color(0xFF66829A),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.4.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        )
     }
 }
 
