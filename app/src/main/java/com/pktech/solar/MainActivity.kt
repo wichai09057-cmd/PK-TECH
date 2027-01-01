@@ -989,7 +989,7 @@ private fun WageCalendar(
                         val tint=when(mark) { "✓" -> Teal; "X" -> Color(0xFFFF8585); else -> Muted }
                         Column(
                             Modifier.width(36.dp).clip(RoundedCornerShape(8.dp))
-                                .background(if(log?.advanceSatang ?: 0L > 0L) Color(0xFF554323) else Color(0xFF0B1B2D))
+                                .background(if((log?.advanceSatang ?: 0L) > 0L) Color(0xFF554323) else Color(0xFF0B1B2D))
                                 .border(1.dp,if(log?.advanceSatang ?: 0L > 0L) Gold else Color(0xFF294158),RoundedCornerShape(8.dp))
                                 .clickable { if(log!=null) onEditLog(log) else onAddDate(dateAt(day),tech) }
                                 .padding(vertical=5.dp),
@@ -997,7 +997,7 @@ private fun WageCalendar(
                         ) {
                             Text(day.toString(),color=Muted,fontSize=9.sp)
                             Text(mark,color=tint,fontWeight=FontWeight.ExtraBold,fontSize=15.sp)
-                            if(log?.advanceSatang ?: 0L > 0L) Text("฿",color=Gold,fontSize=8.sp)
+                            if((log?.advanceSatang ?: 0L) > 0L) Text("฿",color=Gold,fontSize=8.sp)
                         }
                     }
                 }
