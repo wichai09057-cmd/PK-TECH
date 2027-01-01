@@ -120,7 +120,19 @@ private fun PkTechApp(context: Context) {
                 withContext(Dispatchers.IO) { SupabaseAuth.refreshSession(refreshToken) }
             }.getOrNull()
             if (restored != null) {
-                withContext(Dispatchers.IO) { sessionStore.save(restored) }
+                withContext(Dispatchers.IO) {
+                    if (sessionStore.readUserId() != restored.userId) {
+                        val dao = PkTechDatabase.get(context).dao()
+                        dao.clearSyncOutbox()
+                        dao.clearSyncMetadata()
+                        dao.clearWorkLogs()
+                        dao.clearFinanceEntries()
+                        dao.clearJobs()
+                        dao.clearTechnicians()
+                        dao.clearCustomers()
+                    }
+                    sessionStore.save(restored)
+                }
                 session = restored
             } else {
                 withContext(Dispatchers.IO) { sessionStore.clear() }
@@ -142,7 +154,19 @@ private fun PkTechApp(context: Context) {
                     if (useEmail) SupabaseAuth.signInWithEmail(identifier, password)
                     else SupabaseAuth.signInWithPhone(identifier, password)
                 }
-                withContext(Dispatchers.IO) { sessionStore.save(result) }
+                withContext(Dispatchers.IO) {
+                    if (sessionStore.readUserId() != result.userId) {
+                        val dao = PkTechDatabase.get(context).dao()
+                        dao.clearSyncOutbox()
+                        dao.clearSyncMetadata()
+                        dao.clearWorkLogs()
+                        dao.clearFinanceEntries()
+                        dao.clearJobs()
+                        dao.clearTechnicians()
+                        dao.clearCustomers()
+                    }
+                    sessionStore.save(result)
+                }
                 session = result
             },
             onRegister = { identifier, password, useEmail, fullName, inviteCode ->
