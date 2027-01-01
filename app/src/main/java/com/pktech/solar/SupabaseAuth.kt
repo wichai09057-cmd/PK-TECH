@@ -108,7 +108,7 @@ object SupabaseAuth {
     fun createTeamAccount(fullName: String, phone: String, lineId: String, role: String, dailyWageSatang: Long, username: String, password: String, accessToken: String): JSONObject {
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อทีมงาน" }
         require(username.matches(Regex("^[a-z0-9][a-z0-9._-]{3,29}$"))) { "Username ต้องมี 4-30 ตัวอักษร" }
-        require(password.length in 6..8) { "Password ต้องมี 6-8 ตัวอักษร (Supabase กำหนดขั้นต่ำ 6 ตัว)" }
+        require(password.matches(Regex("^[0-9]{6,8}$"))) { "Password ต้องเป็นตัวเลข 6-8 หลัก (Supabase กำหนดขั้นต่ำ 6 ตัว)" }
         val body = JSONObject()
             .put("full_name", fullName.trim())
             .put("phone", phone.trim())
