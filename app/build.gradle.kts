@@ -11,10 +11,23 @@ android {
         applicationId = "com.pktech.solar"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("VERSION_CODE").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("VERSION_NAME").orElse("1.0").get()
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("PKTECH_KEYSTORE_FILE") ?: "release-keystore.jks")
+            storePassword = System.getenv("PKTECH_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("PKTECH_KEY_ALIAS") ?: "pktech-release"
+            keyPassword = System.getenv("PKTECH_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
