@@ -1,10 +1,17 @@
 name: Android APK
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feature/**' ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag, for example v1.0.1 (leave blank for debug build only)'
+        required: false
+        type: string
+        default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,13 +31,8 @@ jobs:
       - name: Build debug APK (retry transient repository errors)
         run: |
           for attempt in 1 2 3; do
-            if gradle assembleDebug --stacktrace; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build attempt $attempt failed; retrying after 20 seconds..."
-              sleep 20
-            fi
+            if gradle assembleDebug --stacktrace; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
           exit 1
       - uses: actions/upload-artifact@v4
@@ -38,3 +40,52 @@ jobs:
           name: PK-TECH-debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  signed-release:
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Restore permanent release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.PKTECH_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PKTECH_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PKTECH_KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "Missing PKTECH_KEYSTORE_BASE64 secret" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing PKTECH_KEYSTORE_PASSWORD secret" && exit 1)
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pktech-release.jks"
+          echo "PKTECH_KEYSTORE_FILE=$RUNNER_TEMP/pktech-release.jks" >> "$GITHUB_ENV"
+          echo "PKTECH_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "PKTECH_KEY_ALIAS=${KEY_ALIAS:-pktech-release}" >> "$GITHUB_ENV"
+          echo "PKTECH_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        env:
+          VERSION_NAME: ${{ inputs.release_tag || github.ref_name }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          VERSION_NAME="${VERSION_NAME#v}"
+          gradle assembleRelease -PVERSION_NAME="$VERSION_NAME" -PVERSION_CODE="$((VERSION_CODE + 100))" --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PK-TECH-signed-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Publish update for in-app updater
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/release/app-release.apk
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true

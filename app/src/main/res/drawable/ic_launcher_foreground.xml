@@ -1,13 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="2.4" android:pathData="M13,53 A41,41 0,1 0,95 53 A41,41 0,1 0,13 53"/>
-    <path android:fillColor="#FACC15" android:pathData="M76,20 A10,10 0,1 0,96 20 A10,10 0,1 0,76 20"/>
-    <path android:fillColor="#EAF6FF" android:pathData="M17,52 L48,27 L79,52 L74,57 L48,36 L22,57 Z"/>
-    <path android:fillColor="#0EA5E9" android:pathData="M30,51 L49,37 L69,51 L69,68 L30,68 Z"/>
-    <path android:fillColor="#082B4C" android:pathData="M34,53 L48,43 L64,53 L64,64 L34,64 Z"/>
-    <path android:fillColor="#7DD3FC" android:pathData="M37,53 L47,46 L47,63 L37,63 Z M50,46 L61,53 L61,63 L50,63 Z"/>
-    <path android:fillColor="#FACC15" android:pathData="M79,42 L68,61 L78,61 L68,82 L91,55 L79,55 L87,42 Z"/>
-    <path android:fillColor="#84CC16" android:pathData="M18,76 C31,68 40,76 48,82 C37,89 25,87 18,76 Z"/>
-    <path android:fillColor="#EAF6FF" android:pathData="M23,73 L45,73 L45,77 L23,77 Z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Modern solar/electrical shield and monogram -->
+    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="3.2"
+        android:pathData="M54,10 C76,10 94,27 94,49 C94,73 76,91 54,98 C32,91 14,73 14,49 C14,27 32,10 54,10 Z"/>
+    <path android:fillColor="#F8FAFC"
+        android:pathData="M24,39 L54,20 L84,39 L78,47 L54,32 L30,47 Z"/>
+    <path android:fillColor="#0EA5E9"
+        android:pathData="M31,43 L54,29 L77,43 L77,69 L31,69 Z"/>
+    <path android:fillColor="#082B4C"
+        android:pathData="M37,48 L51,39 L51,63 L37,63 Z M57,39 L71,48 L71,63 L57,63 Z"/>
+    <path android:fillColor="#E0F2FE"
+        android:pathData="M42,50 L47,47 L47,63 L42,63 Z M61,47 L66,50 L66,63 L61,63 Z"/>
+    <path android:fillColor="#FACC15"
+        android:pathData="M59,34 L45,56 L54,56 L47,78 L68,50 L58,50 L65,34 Z"/>
+    <path android:fillColor="#22C55E"
+        android:pathData="M23,77 C34,70 43,76 51,83 C40,90 29,88 23,77 Z"/>
+    <path android:fillColor="#E0F2FE"
+        android:pathData="M31,73 L45,73 L45,76 L31,76 Z"/>
 </vector>
