@@ -490,17 +490,29 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
     }
     fun amount(v: String) = ((v.toDoubleOrNull() ?: 0.0) * 100).toLong()
     Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick=onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=White) }
-            Text(title,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold, modifier=Modifier.weight(1f))
-            TextButton(onClick={
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick=onBack, modifier=Modifier.clip(RoundedCornerShape(13.dp)).background(NavyCard)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=White)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title,color=White,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+                Text("PK TECH WORKSPACE",color=Muted,fontSize=8.sp,letterSpacing=1.2.sp)
+            }
+            Surface(color=Color(0x2620C7A3),shape=RoundedCornerShape(13.dp),onClick={
                 scope.launch(Dispatchers.IO) {
                     val result = syncEngine.pushPending()
                     withContext(Dispatchers.Main) {
                         message = result.lastError ?: "ซิงก์สำเร็จ ${result.uploaded} รายการ • ค้าง ${result.remaining} รายการ"
                     }
                 }
-            }) { Text("ซิงก์ ($pendingSync)", color=Teal) }
+            }) {
+                Row(Modifier.padding(horizontal=11.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Default.Sync,null,tint=Teal,modifier=Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("$pendingSync",color=Teal,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                }
+            }
         }
         if (!supported) {
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
@@ -620,10 +632,14 @@ private fun DataCard(
     context:Context? = null,
     onDelete:()->Unit
 ) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+        .background(Brush.horizontalGradient(listOf(Color(0xFF152D46),Color(0xFF102238))))
+        .border(1.dp,Color(0xFF263F58),RoundedCornerShape(17.dp)).padding(14.dp),
+        verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title,color=White,fontWeight=FontWeight.Bold)
-            Text(subtitle,color=Muted,fontSize=12.sp)
+            Text(title,color=White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+            Spacer(Modifier.height(3.dp))
+            Text(subtitle,color=Muted,fontSize=11.sp,lineHeight=16.sp)
             if (context != null && ((!phone.isNullOrBlank()) || (!lineId.isNullOrBlank()))) {
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp), modifier=Modifier.padding(top=7.dp)) {
                     if (!phone.isNullOrBlank()) {
