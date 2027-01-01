@@ -537,8 +537,8 @@ private fun DashboardScreen(
     )
     val roleItems = when (role) {
         "OWNER" -> allItems
-        "LEAD" -> allItems.filter { it.title != "รายรับ–รายจ่าย" && it.title != "ตั้งค่าระบบ" }
-        else -> allItems.filter { it.title == "งานติดตั้ง" || it.title == "ค่าแรงและเวลาทำงาน" }
+        "LEAD" -> allItems.filter { it.title != "รายรับ–รายจ่าย" && it.title != "ตั้งค่าระบบ" && it.title != "ทีมช่าง" && it.title != "ค่าแรงและเวลาทำงาน" }
+        else -> allItems.filter { it.title == "งานติดตั้ง" }
     }
     val items = roleItems.filter {
         menuQuery.isBlank() || it.title.contains(menuQuery.trim(), ignoreCase = true) ||
@@ -770,7 +770,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                 if(customerMode) customers.forEach { x ->
                     DataCard(x.name,"โทร "+x.phone+"\n"+x.address,{ editingCustomer=x; editingTech=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.address,x.notes,"","");form=true }, phone=x.phone, context=context) { scope.launch { syncEngine.enqueueDelete("customers",x.id); dao.deleteCustomer(x) } }
                 }
-                if(techMode) techs.forEach { x ->
+                if(techMode && session.role == "OWNER") techs.forEach { x ->
                     DataCard(x.name,"รหัส "+x.technicianCode+" • โทร "+x.phone+" • LINE "+x.lineId+" • ค่าแรง "+(x.dailyWageSatang/100)+" บาท/วัน",{ editingTech=x; editingCustomer=null; editingJob=null; editingFinance=null; values=listOf(x.name,x.phone,x.lineId,x.role,(x.dailyWageSatang/100).toString(),"","","","");form=true }, phone=x.phone, lineId=x.lineId, context=context) { scope.launch { dao.deactivateTechnician(x.id); syncEngine.enqueueUpsert("technicians",x.id,org.json.JSONObject().put("full_name",x.name).put("phone",x.phone).put("line_id",x.lineId).put("role",if(x.role.uppercase().contains("LEAD") || x.role.uppercase().contains("SUPERVISOR")) "SUPERVISOR" else "TECHNICIAN").put("daily_wage_satang",x.dailyWageSatang).put("is_active",false)) } }
                 }
                 if(jobMode) jobs.forEach { x ->
