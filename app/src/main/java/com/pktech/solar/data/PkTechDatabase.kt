@@ -148,6 +148,12 @@ interface PkTechDao {
     @Query("DELETE FROM sync_outbox WHERE id = :id")
     suspend fun removeSyncItem(id: Long)
 
+    @Query("DELETE FROM sync_outbox WHERE entityType = :entityType AND localId = :localId")
+    suspend fun removeSyncItemsForEntity(entityType: String, localId: Long)
+
+    @Query("DELETE FROM sync_metadata WHERE entityType = :entityType AND localId = :localId")
+    suspend fun deleteSyncMetadata(entityType: String, localId: Long)
+
     @Query("SELECT COUNT(*) FROM sync_outbox WHERE status = 'PENDING'")
     fun observePendingSyncCount(): Flow<Int>
 
@@ -190,6 +196,9 @@ interface PkTechDao {
     @Update
     suspend fun updateJob(item: JobEntity)
 
+    @Delete
+    suspend fun deleteJob(item: JobEntity)
+
     @Query("UPDATE jobs SET status = :status, updatedAt = :updatedAt, completedAt = :completedAt WHERE id = :id")
     suspend fun updateJobStatus(id: Long, status: String, updatedAt: Long = System.currentTimeMillis(), completedAt: Long? = null)
 
@@ -222,6 +231,9 @@ interface PkTechDao {
 
     @Update
     suspend fun updateWorkLog(item: WorkLogEntity)
+
+    @Delete
+    suspend fun deleteWorkLog(item: WorkLogEntity)
 
     @Query("UPDATE work_logs SET paid = :paid WHERE id = :id")
     suspend fun setWorkLogPaid(id: Long, paid: Boolean)
