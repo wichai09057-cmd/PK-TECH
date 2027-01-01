@@ -76,28 +76,39 @@ object SupabaseAuth {
         )
     }
 
-    fun registerWithEmail(emailInput: String, password: String, fullName: String) {
+    fun registerWithEmail(emailInput: String, password: String, fullName: String, inviteCode: String) {
         val email = emailInput.trim().lowercase()
         require(email.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))) { "กรุณากรอกอีเมลให้ถูกต้อง" }
         require(password.length >= 8) { "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อ–นามสกุล" }
+        require(inviteCode.trim().isNotBlank()) { "กรุณากรอกรหัสเชิญจากเจ้าของกิจการ" }
         request("/auth/v1/signup", "POST", JSONObject()
             .put("email", email)
             .put("password", password)
-            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("invite_code", inviteCode.trim().uppercase()))
             .toString())
     }
 
-    fun registerWithPhone(phoneInput: String, password: String, fullName: String) {
+    fun registerWithPhone(phoneInput: String, password: String, fullName: String, inviteCode: String) {
         val phone = normalizeThaiPhone(phoneInput)
         require(phone.matches(Regex("""^\+[1-9][0-9]{7,14}$"""))) { "กรุณากรอกเบอร์โทรศัพท์ เช่น 0812345678" }
         require(password.length >= 8) { "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อ–นามสกุล" }
+        require(inviteCode.trim().isNotBlank()) { "กรุณากรอกรหัสเชิญจากเจ้าของกิจการ" }
         request("/auth/v1/signup", "POST", JSONObject()
             .put("phone", phone)
             .put("password", password)
-            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("invite_code", inviteCode.trim().uppercase()))
             .toString())
+    }
+
+
+    fun createTeamInvite(fullName: String, phone: String, lineId: String, role: String, dailyWageSatang: Long, accessToken: String): JSONObject {
+        require(fullName.isNotBlank()) { "กรุณากรอกชื่อทีมงาน" }
+        val body = JSONObject().put("p_full_name", fullName.trim())
+            .put("p_phone", phone.trim()).put("p_line_id", lineId.trim())
+            .put("p_role", role.lowercase()).put("p_daily_wage_satang", dailyWageSatang)
+        return JSONObject(request("/rest/v1/rpc/create_team_invite", "POST", body.toString(), accessToken))
     }
 
     fun refreshSession(refreshToken: String): AuthSession {
