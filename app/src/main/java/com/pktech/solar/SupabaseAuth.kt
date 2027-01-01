@@ -108,7 +108,7 @@ object SupabaseAuth {
     fun createTeamAccount(fullName: String, phone: String, lineId: String, role: String, dailyWageSatang: Long, username: String, password: String, accessToken: String): JSONObject {
         require(fullName.isNotBlank()) { "กรุณากรอกชื่อทีมงาน" }
         require(username.matches(Regex("^[a-z0-9][a-z0-9._-]{3,29}$"))) { "Username ต้องมี 4-30 ตัวอักษร" }
-        require(password.length >= 10) { "Password ต้องมีอย่างน้อย 10 ตัวอักษร" }
+        require(password.length in 6..8) { "Password ต้องมี 6-8 ตัวอักษร (Supabase กำหนดขั้นต่ำ 6 ตัว)" }
         val body = JSONObject()
             .put("full_name", fullName.trim())
             .put("phone", phone.trim())
@@ -181,6 +181,7 @@ object SupabaseAuth {
                 val message = error?.optString("msg").orEmpty()
                     .ifBlank { error?.optString("message").orEmpty() }
                     .ifBlank { error?.optString("error_description").orEmpty() }
+                    .ifBlank { error?.optString("error").orEmpty() }
                     .ifBlank { "เชื่อมต่อ Supabase ไม่สำเร็จ (HTTP " + code + ")" }
                 throw IllegalStateException(message)
             }
