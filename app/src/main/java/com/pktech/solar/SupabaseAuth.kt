@@ -117,10 +117,10 @@ object SupabaseAuth {
         ))
         check(rows.length() == 1) { "ไม่พบโปรไฟล์ผู้ใช้ กรุณาติดต่อผู้ดูแลระบบ" }
         val profile = rows.getJSONObject(0)
-        val organizationId = "legacy"
+        val organizationId = profile.optString("organization_id").ifBlank { "legacy" }
         val role = when (profile.optString("role").lowercase()) {
             "owner" -> "OWNER"
-            "lead" -> "LEAD"
+            "lead", "supervisor" -> "LEAD"
             "technician" -> "TECHNICIAN"
             else -> error("บัญชีนี้ยังไม่ได้กำหนดบทบาทที่รองรับ")
         }
