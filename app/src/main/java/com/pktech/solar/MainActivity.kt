@@ -780,6 +780,10 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                             values=listOf(techs.firstOrNull { it.id==x.technicianId }?.technicianCode ?: "",(x.wagePerDaySatang/100.0).toString(),java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(x.workDate)),x.normalDays.toString(),x.holidayDays.toString(),(x.additionalPaySatang/100.0).toString(),(x.advanceSatang/100.0).toString(),x.clockIn,x.clockOut)
                             normalDayChecked=x.normalDays>0; holidayDayChecked=x.holidayDays>0; form=true
                         },
+                        onDeleteLog={ x -> scope.launch {
+                            syncEngine.enqueueDelete("work_logs", x.id)
+                            dao.deleteWorkLog(x)
+                        } },
                         onTogglePaid={ x -> scope.launch {
                             dao.setWorkLogPaid(x.id,!x.paid)
                             val techMap=dao.findSyncMetadata("technicians",x.technicianId)
@@ -934,6 +938,7 @@ private fun WageCalendar(
     technicians: List<TechnicianEntity>,
     onAddDate: (Long, TechnicianEntity) -> Unit,
     onEditLog: (WorkLogEntity) -> Unit,
+    onDeleteLog: (WorkLogEntity) -> Unit,
     onTogglePaid: (WorkLogEntity) -> Unit
 ) {
     val locale = java.util.Locale("th", "TH")
@@ -1018,6 +1023,7 @@ private fun WageCalendar(
                     Text("เบิก ${money(x.advanceSatang)} บาท • "+(if(x.paid) "จ่ายแล้ว" else "ค้างจ่าย"),color=if(x.advanceSatang>0) Gold else Muted,fontSize=10.sp)
                 }
                 TextButton(onClick={onEditLog(x)}) { Icon(Icons.Default.Edit,null); Text("แก้ไข") }
+                IconButton(onClick={onDeleteLog(x)}) { Icon(Icons.Default.Delete,null,tint=Color(0xFFFF7777)) }
                 TextButton(onClick={onTogglePaid(x)}) { Text(if(x.paid) "จ่ายแล้ว" else "จ่าย") }
             }
         }
