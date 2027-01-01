@@ -697,17 +697,24 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
     val pricingMode = title == "ประเมินราคา"
     val reportMode = title == "รายงาน"
     val settingsMode = title == "ตั้งค่าระบบ"
+    var technicianMenuExpanded by remember { mutableStateOf(false) }
     val supported = customerMode || techMode || jobMode || financeMode || wageMode || pricingMode || reportMode || settingsMode
     val labels = when {
         customerMode -> listOf("ชื่อลูกค้า","เบอร์โทร","ที่อยู่หน้างาน","หมายเหตุ")
         techMode -> listOf("ชื่อช่าง","เบอร์โทร","LINE ID","ตำแหน่ง","ค่าแรงต่อวัน (บาท)")
         jobMode -> listOf("ชื่อลูกค้า/ชื่องาน","เบอร์โทร","สถานที่ติดตั้ง","รายละเอียด","ราคาประเมิน (บาท)")
         financeMode -> listOf("หมวดรายการ","จำนวนเงิน (บาท)","ประเภทรายการ: รายรับ/รายจ่าย","รายละเอียด")
-        wageMode -> listOf("รหัสทีมงานช่าง (เช่น PK-0001)","ค่าแรงต่อวัน (บาท)","วันที่ทำงาน (YYYY-MM-DD)","จำนวนวันปกติ","จำนวนวันหยุด","เงินเพิ่ม (บาท)","เบิกเงินวันนี้ (บาท)","เวลาเข้า (HH:mm)","เวลาออก (HH:mm)")
+        wageMode -> listOf("เลือกทีมช่างจากรายชื่อ","ค่าแรงต่อวัน (บาท)","วันที่ทำงาน (YYYY-MM-DD)","จำนวนวันปกติ","จำนวนวันหยุด","เงินเพิ่ม (บาท)","เบิกเงินวันนี้ (บาท)","เวลาเข้า (HH:mm)","เวลาออก (HH:mm)")
         pricingMode -> listOf("จำนวนแผง (แผง)","ราคาต่อแผง (บาท)","อินเวอร์เตอร์และอุปกรณ์ (บาท)","ค่าแรงติดตั้ง (บาท)","ค่าเดินทาง/อื่น ๆ (บาท)")
         else -> emptyList()
     }
     fun amount(v: String) = ((v.toDoubleOrNull() ?: 0.0) * 100).toLong()
+    LaunchedEffect(session.userId, title) {
+        if (techMode || wageMode) {
+            val result = withContext(Dispatchers.IO) { runCatching { syncEngine.pullRemote() } }
+            result.exceptionOrNull()?.let { message = it.message ?: "ดึงข้อมูลทีมช่างไม่สำเร็จ" }
+        }
+    }
     Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick=onBack, modifier=Modifier.clip(RoundedCornerShape(13.dp)).background(NavyCard)) {
@@ -814,7 +821,50 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
         title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null || editingLog!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
         text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             labels.forEachIndexed { i,label ->
-                if (wageMode && (i == 3 || i == 4)) {
+                if (wageMode && i == 0) {
+                    Box {
+                        OutlinedTextField(
+                            value = values.getOrElse(0) { "" },
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(label) },
+                            placeholder = { Text("แตะเพื่อเลือกช่าง") },
+                            trailingIcon = {
+                                IconButton(onClick = { technicianMenuExpanded = true }) {
+                                    Icon(Icons.Default.ArrowDropDown, null)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().clickable { technicianMenuExpanded = true },
+                            singleLine = true
+                        )
+                        DropdownMenu(
+                            expanded = technicianMenuExpanded,
+                            onDismissRequest = { technicianMenuExpanded = false }
+                        ) {
+                            techs.filter { it.isActive }.sortedBy { it.name }.forEach { tech ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(tech.name, fontWeight = FontWeight.SemiBold)
+                                            Text("รหัส " + tech.technicianCode + " • " + money(tech.dailyWageSatang) + " บาท/วัน", color = Muted, fontSize = 11.sp)
+                                        }
+                                    },
+                                    onClick = {
+                                        values = values.toMutableList().also {
+                                            it[0] = tech.technicianCode
+                                            it[1] = (tech.dailyWageSatang / 100.0).toString()
+                                        }
+                                        technicianMenuExpanded = false
+                                        message = ""
+                                    }
+                                )
+                            }
+                            if (techs.none { it.isActive }) {
+                                DropdownMenuItem(text = { Text("ยังไม่มีทีมช่าง กรุณาซิงก์หรือเพิ่มทีมช่างก่อน") }, onClick = { technicianMenuExpanded = false }, enabled = false)
+                            }
+                        }
+                    }
+                } else if (wageMode && (i == 3 || i == 4)) {
                     if (i == 3) {
                         Text("เลือกประเภทวัน",color=White,fontSize=13.sp)
                         Row(verticalAlignment=Alignment.CenterVertically) {
