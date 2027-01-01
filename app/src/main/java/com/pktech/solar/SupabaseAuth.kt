@@ -96,7 +96,7 @@ object SupabaseAuth {
         request("/auth/v1/signup", "POST", JSONObject()
             .put("phone", phone)
             .put("password", password)
-            .put("data", JSONObject().put("full_name", fullName).put("registration_status", "PENDING_APPROVAL"))
+            .put("data", JSONObject().put("full_name", fullName).put("display_name", fullName).put("registration_status", "PENDING_APPROVAL"))
             .toString())
     }
 
