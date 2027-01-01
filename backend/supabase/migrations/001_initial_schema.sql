@@ -14,6 +14,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   organization_id uuid not null references public.organizations(id) on delete restrict,
   full_name text not null,
+  display_name text,
   phone text not null unique,
   role text not null check (role in ('OWNER','SUPERVISOR','TECHNICIAN')),
   is_active boolean not null default true,
