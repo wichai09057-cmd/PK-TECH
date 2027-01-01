@@ -48,8 +48,10 @@ class OfflineSyncEngine(
 
     suspend fun enqueueDelete(entityType: String, localId: Long): Long {
         require(entityType in TABLES) { "ไม่รองรับประเภทข้อมูลนี้" }
+        // A delete supersedes every queued create/update for this local row.
+        dao.removeSyncItemsForEntity(entityType, localId)
         val mapping = dao.findSyncMetadata(entityType, localId)
-            ?: return 0L // A never-synced local row has no cloud record to delete.
+            ?: return 0L // Never-synced rows must not leave a stale UPSERT in the outbox.
         return dao.enqueueSync(
             SyncOutboxEntity(
                 entityType = entityType,
@@ -79,6 +81,7 @@ class OfflineSyncEngine(
                 }
                 if (item.operation == "DELETE") {
                     dao.removeSyncItem(item.id)
+                    dao.deleteSyncMetadata(item.entityType, item.localId)
                 } else {
                     dao.findSyncMetadata(item.entityType, item.localId)?.let { mapping ->
                         dao.saveSyncMetadata(mapping.copy(cloudId = cloudId, syncedAt = System.currentTimeMillis()))
