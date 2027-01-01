@@ -365,52 +365,76 @@ private fun DashboardScreen(context: Context, username: String, role: String, on
         "LEAD" -> allItems.filter { it.title != "รายรับ–รายจ่าย" && it.title != "ตั้งค่าระบบ" }
         else -> allItems.filter { it.title == "งานติดตั้ง" || it.title == "ค่าแรงและเวลาทำงาน" }
     }
+    val roleLabel = when(role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" }
     Column(
         Modifier.fillMaxSize().background(Navy).systemBarsPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text("PK TECH", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                Text("BUSINESS MANAGEMENT", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BrandMark()
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("PK TECH", color = White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("SOLAR & ELECTRICAL WORKSPACE", color = Muted, fontSize = 8.sp, letterSpacing = 1.2.sp)
             }
-            TextButton(onClick = { UpdateManager.check(context) }) {
-                Icon(Icons.Default.SystemUpdate, null, tint = Teal, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("อัปเดต", color = Teal, fontSize = 12.sp)
+            IconButton(onClick = { UpdateManager.check(context) }, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(NavyCard)) {
+                Icon(Icons.Default.SystemUpdate, "ตรวจสอบอัปเดต", tint = Teal)
             }
-            IconButton(onClick = onLogout, modifier = Modifier.clip(CircleShape).background(NavyCard)) {
+            Spacer(Modifier.width(6.dp))
+            IconButton(onClick = onLogout, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(NavyCard)) {
                 Icon(Icons.Default.Logout, "ออกจากระบบ", tint = White)
             }
         }
-        Spacer(Modifier.height(24.dp))
-        Text("สวัสดี, $username", color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text(when(role) { "OWNER" -> "เจ้าของกิจการ"; "LEAD" -> "หัวหน้าช่าง"; else -> "ช่างติดตั้ง" } + " • ภาพรวมการทำงาน", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF0E786F), Color(0xFF174C69)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("ระบบบริหารงานครบวงจร", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(5.dp))
-                Text("โซลาร์เซลล์ • ระบบไฟฟ้า • ทีมช่าง", color = Color(0xFFD0F5EF), fontSize = 11.sp)
+        Spacer(Modifier.height(22.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF126D68), Color(0xFF123B5A), Color(0xFF172C49))))
+                .border(1.dp, Color(0xFF286B70), RoundedCornerShape(24.dp)).padding(20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color(0x3320C7A3), shape = RoundedCornerShape(50)) {
+                    Text(roleLabel.uppercase(), color = Color(0xFF8FF0D9), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(34.dp))
             }
-            Icon(Icons.Default.WbSunny, null, tint = Gold, modifier = Modifier.size(42.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("สวัสดี, $username", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(5.dp))
+            Text("พร้อมจัดการงานวันนี้แล้วหรือยัง?", color = Color(0xFFD1E8E8), fontSize = 13.sp)
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CloudDone, null, tint = Teal, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("พื้นที่ทำงาน PK TECH", color = White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            }
         }
-        Spacer(Modifier.height(20.dp))
-        Text("เมนูการทำงาน", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(24.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("เมนูการทำงาน", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("เลือกส่วนที่ต้องการจัดการ", color = Muted, fontSize = 11.sp)
+            }
+            Text("${items.size} เมนู", color = Teal, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(13.dp))
         items.chunked(2).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rowItems.forEach { item ->
                     Column(
-                        Modifier.weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp))
-                            .background(NavyCard).border(1.dp, Color(0xFF233B55), RoundedCornerShape(18.dp))
-                            .clickable { onOpen(item.title) }.padding(15.dp).heightIn(min = 112.dp),
+                        Modifier.weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF142B43), Color(0xFF102238))))
+                            .border(1.dp, Color(0xFF263F58), RoundedCornerShape(20.dp))
+                            .clickable { onOpen(item.title) }.padding(15.dp).heightIn(min = 124.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(item.icon, null, tint = Teal, modifier = Modifier.size(28.dp))
+                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x2620C7A3)), contentAlignment = Alignment.Center) {
+                            Icon(item.icon, null, tint = Teal, modifier = Modifier.size(23.dp))
+                        }
                         Column {
-                            Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Spacer(Modifier.height(3.dp))
+                            Text(item.title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Spacer(Modifier.height(4.dp))
                             Text(item.subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
                         }
                     }
@@ -418,7 +442,12 @@ private fun DashboardScreen(context: Context, username: String, role: String, on
                 if (rowItems.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        Text("PK TECH • PROFESSIONAL WORKSPACE", color = Color(0xFF647991), fontSize = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.VerifiedUser, null, tint = Teal, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("PK TECH • PROFESSIONAL WORKSPACE", color = Color(0xFF71869D), fontSize = 9.sp, letterSpacing = 1.sp)
+        }
     }
 }
 
