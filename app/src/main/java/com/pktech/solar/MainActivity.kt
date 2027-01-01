@@ -703,7 +703,8 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
     var editingLog by remember { mutableStateOf<WorkLogEntity?>(null) }
     var values by remember { mutableStateOf(List(6) { "" }) }
     var message by remember { mutableStateOf("") }
-    var attendanceChecked by remember { mutableStateOf(true) }
+    var normalDayChecked by remember { mutableStateOf(true) }
+    var holidayDayChecked by remember { mutableStateOf(false) }
     val customerMode = title == "ลูกค้า"
     val techMode = title == "ทีมช่าง"
     val jobMode = title == "งานติดตั้ง"
@@ -752,7 +753,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
             Text("เมนูนี้ยังไม่เปิดใช้งาน",color=Muted)
         } else {
             if(customerMode || techMode || jobMode || financeMode || wageMode) {
-                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(9){""}; attendanceChecked=true; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
+                Button(onClick={ editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null; values=List(9){""}; normalDayChecked=true; holidayDayChecked=false; message=""; form=true },modifier=Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add,null); Spacer(Modifier.width(8.dp)); Text("เพิ่มข้อมูล")
                 }
             }
@@ -776,12 +777,12 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                         onAddDate={ date ->
                             editingCustomer=null; editingTech=null; editingJob=null; editingFinance=null; editingLog=null
                             values=List(9){""}.toMutableList().also { it[2]=java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(date)) }
-                            attendanceChecked=true; message=""; form=true
+                            normalDayChecked=true; holidayDayChecked=false; message=""; form=true
                         },
                         onEditLog={ x ->
                             editingLog=x
                             values=listOf(techs.firstOrNull { it.id==x.technicianId }?.technicianCode ?: "",(x.wagePerDaySatang/100.0).toString(),java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(x.workDate)),x.normalDays.toString(),x.holidayDays.toString(),(x.additionalPaySatang/100.0).toString(),(x.advanceSatang/100.0).toString(),x.clockIn,x.clockOut)
-                            attendanceChecked=x.isPresent; form=true
+                            normalDayChecked=x.normalDays>0; holidayDayChecked=x.holidayDays>0; form=true
                         },
                         onTogglePaid={ x -> scope.launch {
                             dao.setWorkLogPaid(x.id,!x.paid)
@@ -825,12 +826,25 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
         title={Text((if(editingCustomer!=null || editingTech!=null || editingJob!=null || editingFinance!=null || editingLog!=null) "แก้ไขข้อมูล" else "เพิ่มข้อมูล")+title)},
         text={ Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             labels.forEachIndexed { i,label ->
-                OutlinedTextField(value=values.getOrElse(i){""},onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                if (wageMode && i == 2) {
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Checkbox(checked=attendanceChecked,onCheckedChange={attendanceChecked=it})
-                        Text("ทำเครื่องหมายมาทำงานวันนี้",color=White,fontSize=13.sp)
+                if (wageMode && (i == 3 || i == 4)) {
+                    if (i == 3) {
+                        Text("เลือกประเภทวัน",color=White,fontSize=13.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Checkbox(checked=normalDayChecked,onCheckedChange={ checked ->
+                                normalDayChecked=checked
+                                if(checked) holidayDayChecked=false
+                            })
+                            Text("วันทำงาน",color=White,fontSize=13.sp)
+                            Spacer(Modifier.width(18.dp))
+                            Checkbox(checked=holidayDayChecked,onCheckedChange={ checked ->
+                                holidayDayChecked=checked
+                                if(checked) normalDayChecked=false
+                            })
+                            Text("วันหยุด",color=White,fontSize=13.sp)
+                        }
                     }
+                } else {
+                    OutlinedTextField(value=values.getOrElse(i){""},onValueChange={v->values=values.toMutableList().also{it[i]=v}},label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 }
             }
             if(message.isNotBlank()) Text(message,color=Color(0xFFFF7777))
@@ -843,7 +857,7 @@ private fun DetailScreen(title: String, context: Context, session: AuthSession, 
                         techMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่อช่าง"; return@launch }; val old=editingTech; val item=TechnicianEntity(id=old?.id?:0,name=values[0],technicianCode=old?.technicianCode?.takeIf{it.isNotBlank()} ?: "PK-"+java.util.UUID.randomUUID().toString().replace("-","").take(8).uppercase(),phone=values[1],lineId=values[2],role=values[3],dailyWageSatang=amount(values[4]),isActive=true,createdAt=old?.createdAt?:System.currentTimeMillis()); val id=dao.saveTechnician(item); val saved=item.copy(id=id); dao.updateTechnician(saved); syncEngine.enqueueUpsert("technicians",id,org.json.JSONObject().put("full_name",saved.name).put("technician_code",saved.technicianCode).put("phone",saved.phone).put("line_id",saved.lineId).put("role",if(saved.role.uppercase().contains("LEAD") || saved.role.uppercase().contains("SUPERVISOR")) "SUPERVISOR" else "TECHNICIAN").put("daily_wage_satang",saved.dailyWageSatang).put("is_active",saved.isActive)) }
                         jobMode -> { if(values[0].isBlank()) { message="กรุณากรอกชื่องาน"; return@launch }; val old=editingJob; val item=JobEntity(id=old?.id?:0,jobCode=old?.jobCode?:"",customerName=values[0],customerPhone=values[1],siteAddress=values[2],description=values[3],quotedAmountSatang=amount(values[4]),status=old?.status?:"PENDING",createdAt=old?.createdAt?:System.currentTimeMillis()); val id=dao.saveJob(item); syncEngine.enqueueUpsert("jobs",id,org.json.JSONObject().put("job_code",item.jobCode.ifBlank{"JOB-"+id}).put("customer_name",item.customerName).put("customer_phone",item.customerPhone).put("site_address",item.siteAddress).put("job_type",item.jobType).put("description",item.description).put("quoted_amount_satang",item.quotedAmountSatang).put("status",item.status)) }
                         financeMode -> { if(values[0].isBlank() || amount(values[1])<=0) { message="กรอกหมวดและยอดเงินให้ถูกต้อง"; return@launch }; val old=editingFinance; val item=FinanceEntryEntity(id=old?.id?:0,kind=if(values[2].contains("รายจ่าย")) "EXPENSE" else "INCOME",category=values[0],description=values[3],amountSatang=amount(values[1]),entryDate=old?.entryDate?:System.currentTimeMillis(),createdAt=old?.createdAt?:System.currentTimeMillis()); val id=if(old==null) dao.addFinanceEntry(item) else { dao.updateFinanceEntry(item); old.id }; syncEngine.enqueueUpsert("finance_entries",id,org.json.JSONObject().put("kind",item.kind).put("category",item.category).put("description",item.description).put("amount_satang",item.amountSatang).put("entry_date",java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(java.util.Date(item.entryDate)))) }
-                        wageMode -> { val tech=techs.firstOrNull{it.technicianCode.equals(values[0].trim(),true)}; if(tech==null || amount(values[1])<=0) { message="กรอกรหัสทีมงานช่างที่มีอยู่และค่าแรงให้ถูกต้อง"; return@launch }; val id=tech.id; val old=editingLog; val parsedDate=runCatching{java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).apply{isLenient=false}.parse(values[2])?.time}.getOrNull(); if(parsedDate==null){message="วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD";return@launch}; val item=WorkLogEntity(id=old?.id?:0,technicianId=id,workDate=parsedDate,isPresent=attendanceChecked,clockIn=values[7],clockOut=values[8],advanceSatang=amount(values[6]),wagePerDaySatang=amount(values[1]),normalDays=if(attendanceChecked) values[3].toDoubleOrNull()?:1.0 else 0.0,holidayDays=values[4].toDoubleOrNull()?:0.0,additionalPaySatang=amount(values[5]),paid=old?.paid?:false); val techMap=dao.findSyncMetadata("technicians",id); if(techMap?.cloudId==null) { if(old==null) dao.addWorkLog(item) else dao.updateWorkLog(item); message="บันทึกในเครื่องแล้ว แต่ต้องซิงก์ทีมช่างก่อนส่งค่าแรงออนไลน์"; return@launch }; val logId=if(old==null) dao.addWorkLog(item) else { dao.updateWorkLog(item); old.id }; syncEngine.enqueueUpsert("work_logs",logId,org.json.JSONObject().put("technician_id",techMap.cloudId).put("work_date",java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(item.workDate))).put("normal_days",item.normalDays).put("holiday_days",item.holidayDays).put("wage_per_day_satang",item.wagePerDaySatang).put("additional_pay_satang",item.additionalPaySatang).put("advance_satang",item.advanceSatang).put("is_present",item.isPresent).put("clock_in",item.clockIn).put("clock_out",item.clockOut).put("paid",item.paid).put("notes",item.notes).put("created_by",session.userId)) }
+                        wageMode -> { val tech=techs.firstOrNull{it.technicianCode.equals(values[0].trim(),true)}; if(tech==null || amount(values[1])<=0) { message="กรอกรหัสทีมงานช่างที่มีอยู่และค่าแรงให้ถูกต้อง"; return@launch }; val id=tech.id; val old=editingLog; val parsedDate=runCatching{java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).apply{isLenient=false}.parse(values[2])?.time}.getOrNull(); if(parsedDate==null){message="วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD";return@launch}; val item=WorkLogEntity(id=old?.id?:0,technicianId=id,workDate=parsedDate,isPresent=normalDayChecked || holidayDayChecked,clockIn=values[7],clockOut=values[8],advanceSatang=amount(values[6]),wagePerDaySatang=amount(values[1]),normalDays=if(normalDayChecked) 1.0 else 0.0,holidayDays=if(holidayDayChecked) 1.0 else 0.0,additionalPaySatang=amount(values[5]),paid=old?.paid?:false); val techMap=dao.findSyncMetadata("technicians",id); if(techMap?.cloudId==null) { if(old==null) dao.addWorkLog(item) else dao.updateWorkLog(item); message="บันทึกในเครื่องแล้ว แต่ต้องซิงก์ทีมช่างก่อนส่งค่าแรงออนไลน์"; return@launch }; val logId=if(old==null) dao.addWorkLog(item) else { dao.updateWorkLog(item); old.id }; syncEngine.enqueueUpsert("work_logs",logId,org.json.JSONObject().put("technician_id",techMap.cloudId).put("work_date",java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).format(java.util.Date(item.workDate))).put("normal_days",item.normalDays).put("holiday_days",item.holidayDays).put("wage_per_day_satang",item.wagePerDaySatang).put("additional_pay_satang",item.additionalPaySatang).put("advance_satang",item.advanceSatang).put("is_present",item.isPresent).put("clock_in",item.clockIn).put("clock_out",item.clockOut).put("paid",item.paid).put("notes",item.notes).put("created_by",session.userId)) }
                         pricingMode -> { val panels=values[0].toDoubleOrNull()?:0.0; val perPanel=amount(values[1]); val extras=amount(values[2])+amount(values[3])+amount(values[4]); if(panels<=0 || perPanel<0) { message="กรอกจำนวนแผงและราคาให้ถูกต้อง"; return@launch }; message="ราคารวมประมาณ "+money((panels*perPanel).toLong()+extras)+" บาท"; return@launch }
                     }
                     form=false
