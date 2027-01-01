@@ -960,27 +960,27 @@ private fun WageCalendar(
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             IconButton(onClick={monthOffset--}) { Icon(Icons.Default.ChevronLeft,null,tint=Teal) }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(java.text.SimpleDateFormat("MMMM yyyy",locale).format(month.time),color=White,fontWeight=FontWeight.Bold,fontSize=18.sp)
-                Text("ตารางรายชื่อทีมช่างและวันทำงาน",color=Muted,fontSize=11.sp)
+                Text(java.text.SimpleDateFormat("MMMM yyyy",locale).format(month.time),color=White,fontWeight=FontWeight.Bold,fontSize=21.sp)
+                Text("ตารางวันทำงาน • จ่ายเงินวันที่ 5 และ 20",color=Muted,fontSize=13.sp)
             }
             IconButton(onClick={monthOffset++}) { Icon(Icons.Default.ChevronRight,null,tint=Teal) }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("✓ ทำงาน",color=Teal,fontSize=11.sp)
-            Text("X หยุด",color=Color(0xFFFF8585),fontSize=11.sp)
-            Text("· ยังไม่บันทึก",color=Muted,fontSize=11.sp)
+            Text("✓ ทำงาน",color=Teal,fontSize=13.sp)
+            Text("X หยุด",color=Color(0xFFFF8585),fontSize=13.sp)
+            Text("· ยังไม่บันทึก",color=Muted,fontSize=13.sp)
         }
-        Text("แตะช่องวันที่ของช่างเพื่อบันทึกวันทำงาน/วันหยุด และเพิ่มยอดเบิกของวันนั้น",color=Muted,fontSize=11.sp)
+        Text("แตะวันที่เพื่อเพิ่มหรือแก้ไขวันทำงาน วันหยุด และยอดเบิก",color=Muted,fontSize=13.sp)
         if(technicians.isEmpty()) {
             Text("ยังไม่พบรายชื่อทีมช่าง กรุณาซิงก์ข้อมูลก่อน",color=Gold,fontSize=12.sp)
         } else technicians.filter { it.isActive }.sortedBy { it.name }.forEach { tech ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NavyCard).border(1.dp,Color(0xFF263F58),RoundedCornerShape(14.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(tech.name,color=White,fontWeight=FontWeight.Bold,fontSize=14.sp)
-                        Text("รหัส ${tech.technicianCode} • ค่าแรง ${money(tech.dailyWageSatang)} บาท/วัน",color=Muted,fontSize=10.sp)
+                        Text(tech.name,color=White,fontWeight=FontWeight.Bold,fontSize=17.sp)
+                        Text("รหัส ${tech.technicianCode} • ค่าแรง ${money(tech.dailyWageSatang)} บาท/วัน",color=Muted,fontSize=12.sp)
                     }
-                    Text("วันที่ 1–${daysInMonth}",color=Muted,fontSize=10.sp)
+                    Text("วันที่ 1–${daysInMonth}",color=Muted,fontSize=12.sp)
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     (1..daysInMonth).forEach { day ->
@@ -993,23 +993,33 @@ private fun WageCalendar(
                         }
                         val tint=when(mark) { "✓" -> Teal; "X" -> Color(0xFFFF8585); else -> Muted }
                         Column(
-                            Modifier.width(36.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.width(42.dp).clip(RoundedCornerShape(8.dp))
                                 .background(if((log?.advanceSatang ?: 0L) > 0L) Color(0xFF554323) else Color(0xFF0B1B2D))
                                 .border(1.dp,if(log?.advanceSatang ?: 0L > 0L) Gold else Color(0xFF294158),RoundedCornerShape(8.dp))
                                 .clickable { if(log!=null) onEditLog(log) else onAddDate(dateAt(day),tech) }
                                 .padding(vertical=5.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(day.toString(),color=Muted,fontSize=9.sp)
-                            Text(mark,color=tint,fontWeight=FontWeight.ExtraBold,fontSize=15.sp)
-                            if((log?.advanceSatang ?: 0L) > 0L) Text("฿",color=Gold,fontSize=8.sp)
+                            Text(day.toString(),color=Muted,fontSize=11.sp)
+                            Text(mark,color=tint,fontWeight=FontWeight.ExtraBold,fontSize=19.sp)
+                            if((log?.advanceSatang ?: 0L) > 0L) Text("฿",color=Gold,fontSize=10.sp)
                         }
                     }
                 }
                 val monthLogs=logs.filter { it.technicianId==tech.id && sameMonthDay(it.workDate,1) ||
                     it.technicianId==tech.id && (1..daysInMonth).any { d -> sameMonthDay(it.workDate,d) } }
                 val advance=monthLogs.sumOf { it.advanceSatang }
-                Text("บันทึก ${monthLogs.size} วัน • เบิกสะสม ${money(advance)} บาท",color=if(advance>0) Gold else Muted,fontSize=10.sp)
+                val gross=monthLogs.sumOf { (it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang*1.5).toLong() + it.additionalPaySatang }
+                val net=monthLogs.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong() + (it.holidayDays*it.wagePerDaySatang*1.5).toLong() + it.additionalPaySatang - it.advanceSatang) }
+                val period20=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)<=15 }
+                val period5=monthLogs.filter { java.util.Calendar.getInstance().apply { timeInMillis=it.workDate }.get(java.util.Calendar.DAY_OF_MONTH)>15 }
+                val due20=period20.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                val due5=period5.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                val unpaid=monthLogs.filter { !it.paid }.sumOf { maxOf(0L,(it.normalDays*it.wagePerDaySatang).toLong()+(it.holidayDays*it.wagePerDaySatang*1.5).toLong()+it.additionalPaySatang-it.advanceSatang) }
+                Text("ค่าแรงรวม ${money(gross)} • เบิก ${money(advance)} บาท",color=White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                Text("สุทธิต้องจ่าย ${money(net)} บาท • ค้างจ่าย ${money(unpaid)} บาท",color=if(unpaid>0) Gold else Teal,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                Text("รอบวันที่ 20 (ทำงานวันที่ 1–15): ${money(due20)} บาท",color=Muted,fontSize=12.sp)
+                Text("รอบวันที่ 5 เดือนถัดไป (ทำงานวันที่ 16–สิ้นเดือน): ${money(due5)} บาท",color=Muted,fontSize=12.sp)
             }
         }
         // ซ่อนรายการวันที่มีการบันทึกตามความต้องการของผู้ใช้
