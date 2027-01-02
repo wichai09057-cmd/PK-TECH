@@ -384,42 +384,80 @@ private fun LoginThemeManager(
 private fun HomeScreen(user: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
     val items = when (role.lowercase()) {
         "owner" -> listOf(
-            "ใบงานติดตั้ง" to Icons.Default.Assignment,
-            "ทีมช่าง" to Icons.Default.Groups,
-            "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule,
-            "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet
+            Triple("ใบงานติดตั้ง", Icons.Default.Assignment, "ติดตามงานและมอบหมายทีม"),
+            Triple("ทีมช่าง", Icons.Default.Groups, "จัดการสมาชิกและข้อมูลติดต่อ"),
+            Triple("เวลาทำงานและค่าแรงช่าง", Icons.Default.Schedule, "ลงเวลา เบิก และสรุปค่าแรง"),
+            Triple("รายรับรายจ่าย", Icons.Default.AccountBalanceWallet, "ดูภาพรวมบัญชีของกิจการ")
         )
         "supervisor", "lead" -> listOf(
-            "ใบงานติดตั้ง" to Icons.Default.Assignment,
-            "ทีมช่าง" to Icons.Default.Groups,
-            "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule
+            Triple("ใบงานติดตั้ง", Icons.Default.Assignment, "ติดตามงานและมอบหมายทีม"),
+            Triple("ทีมช่าง", Icons.Default.Groups, "ดูรายชื่อและข้อมูลติดต่อ"),
+            Triple("เวลาทำงานและค่าแรงช่าง", Icons.Default.Schedule, "ลงเวลาและสรุปค่าแรง")
         )
-        else -> listOf("ใบงานติดตั้ง" to Icons.Default.Assignment)
+        else -> listOf(Triple("ใบงานติดตั้ง", Icons.Default.Assignment, "ดูงานที่ได้รับมอบหมาย"))
     }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy, Color(0xFF0B253A))))
-        .systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text("PKtech", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                Text("โซล่าเซลล์และไฟฟ้า", color = Green)
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy, Color(0xFF102B3D))))
+            .systemBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Panel)
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("PK TECH", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("SOLAR • ELECTRICAL • SERVICE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    IconButton(onClick = onLogout) {
+                        Icon(Icons.Default.Logout, "ออกจากระบบ", tint = Color.White)
+                    }
+                }
+                Divider(color = Color(0xFF315064))
+                Text("ยินดีต้อนรับ", color = Color.LightGray, fontSize = 13.sp)
+                Text(user, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Surface(color = Color(0xFF174B4A), shape = RoundedCornerShape(50)) {
+                    Text("สิทธิ์ผู้ใช้งาน: $role", color = Green, fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
             }
-            IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, "ออกจากระบบ") }
         }
-        Spacer(Modifier.height(18.dp))
-        Text("ยินดีต้อนรับ $user", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Text("สิทธิ์: $role", color = Color(0xFFB9D8EE), fontSize = 13.sp)
-        Spacer(Modifier.height(18.dp))
-        items.forEach { (label, icon) ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp))
-                .background(Panel).border(1.dp, Cyan, RoundedCornerShape(18.dp))
-                .clickable { onOpen(label) }.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = Green, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.width(16.dp))
-                Text(label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Cyan)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("ระบบจัดการกิจการ", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("${items.size} เมนู", color = Color.LightGray, fontSize = 12.sp)
+        }
+        items.forEach { (label, icon, description) ->
+            Card(
+                onClick = { onOpen(label) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                border = BorderStroke(1.dp, Color(0xFF28485D))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(color = Color(0xFF1A4051), shape = RoundedCornerShape(14.dp), modifier = Modifier.size(52.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, tint = Cyan, modifier = Modifier.size(28.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(description, color = Color(0xFFB7C9D5), fontSize = 12.sp)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Green)
+                }
             }
         }
+        Text("PK TECH • ระบบบริหารงานช่าง", color = Color(0xFF7893A5), fontSize = 11.sp,
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
 }
 
