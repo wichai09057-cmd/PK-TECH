@@ -43,6 +43,10 @@ object SupabaseApi {
         JSONArray(request("PATCH", "/rest/v1/$table?$filter", body, token, "return=representation"))
     }
 
+    suspend fun upsert(table: String, conflict: String, body: JSONObject, token: String): JSONArray = withContext(Dispatchers.IO) {
+        JSONArray(request("POST", "/rest/v1/$table?on_conflict=$conflict", body, token, "resolution=merge-duplicates,return=representation"))
+    }
+
     suspend fun delete(table: String, filter: String, token: String) = withContext(Dispatchers.IO) {
         request("DELETE", "/rest/v1/$table?$filter", token = token, prefer = "return=minimal")
     }
