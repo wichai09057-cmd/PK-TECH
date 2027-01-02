@@ -520,6 +520,11 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                         rows = (0 until a.length()).map { a.getJSONObject(it) }
                     }
                     else -> {
+                        if (manager) {
+                            val team = SupabaseApi.rows("technicians",
+                                "select=id,full_name,technician_code,phone,line_id,role,daily_wage_satang,is_active,profile_id&organization_id=eq.${session.organizationId}&is_active=eq.true&order=full_name.asc", session.accessToken)
+                            techs = team.toTechs()
+                        }
                         val a = SupabaseApi.rows("jobs",
                             "select=*&organization_id=eq.${session.organizationId}&order=created_at.desc&limit=100", session.accessToken)
                         rows = (0 until a.length()).map { a.getJSONObject(it) }
@@ -544,7 +549,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
             if (notice != null) Text(notice!!, color = Green, modifier = Modifier.padding(vertical = 6.dp))
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             when (module) {
-                "ทีมช่าง" -> TeamContent(techs, onAdd = { showAdd = true }, onEdit = { editTech = it },
+                "ทีมช่าง" -> TeamContent(techs, canManage = owner, onAdd = { showAdd = true }, onEdit = { editTech = it },
                     onDeactivate = { t -> scope.launch {
                         try {
                             if (t.profileId != null) {
@@ -598,10 +603,16 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                         try { SupabaseApi.delete("finance_entries", "id=eq.${row.optString("id")}", session.accessToken); notice = "ลบรายการแล้ว"; reload() }
                         catch (e: Exception) { error = e.message }
                     } })
-                else -> JobsContent(rows, onAdd = { showAdd = true }, onEdit = { editRow = it },
+                else -> JobsContent(rows, techs, canManage = manager, onAdd = { showAdd = true }, onEdit = { editRow = it },
                     onDelete = { row -> scope.launch {
                         try { SupabaseApi.delete("jobs", "id=eq.${row.optString("id")}", session.accessToken); notice = "ลบใบงานแล้ว"; reload() }
                         catch (e: Exception) { error = e.message }
+                    } }, onStatusChange = { row, status -> scope.launch {
+                        try {
+                            SupabaseApi.rpc("update_assigned_job_status",
+                                JSONObject().put("p_job_id", row.optString("id")).put("p_status", status), session.accessToken)
+                            notice = "อัปเดตสถานะงานแล้ว"; reload()
+                        } catch (e: Exception) { error = e.message ?: "อัปเดตสถานะงานไม่สำเร็จ" }
                     } })
             }
         }
