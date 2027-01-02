@@ -377,7 +377,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
 }
 
 @Composable
-private fun TeamContent(techs: List<Tech>, onAdd: () -> Unit, onEdit: (Tech) -> Unit, onDeactivate: (Tech) -> Unit) {
+private fun ColumnScope.TeamContent(techs: List<Tech>, onAdd: () -> Unit, onEdit: (Tech) -> Unit, onDeactivate: (Tech) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("ทีมช่างที่ใช้งาน ${techs.size} คน", color = Color.White, fontWeight = FontWeight.Bold)
         Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("เพิ่มทีมช่าง") }
@@ -444,7 +444,7 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
 }
 
 @Composable
-private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: List<Tech>, logs: List<JSONObject>,
+private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit, techs: List<Tech>, logs: List<JSONObject>,
                               payrollRows: List<JSONObject>, period: String, onPeriod: (String) -> Unit,
                               onPay: (Tech, String, String) -> Unit,
                               onToggle: (Tech, Boolean) -> Unit, onAdjust: (Tech, Long, Long) -> Unit) {
@@ -510,7 +510,7 @@ private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: Lis
 }
 
 @Composable
-private fun FinanceContent(rows: List<JSONObject>, onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit) {
+private fun ColumnScope.FinanceContent(rows: List<JSONObject>, onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("รายการบัญชี", color = Color.White, fontWeight = FontWeight.Bold)
         Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("เพิ่มรายการ") }
@@ -561,7 +561,7 @@ private fun FinanceDialog(initial: JSONObject?, onDismiss: () -> Unit,
 }
 
 @Composable
-private fun JobsContent(rows: List<JSONObject>, onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit) {
+private fun ColumnScope.JobsContent(rows: List<JSONObject>, onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("ใบงานทั้งหมด ${rows.size}", color = Color.White, fontWeight = FontWeight.Bold)
         Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("สร้างใบงาน") }
