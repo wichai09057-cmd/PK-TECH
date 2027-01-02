@@ -974,7 +974,7 @@ private fun ColumnScope.FinanceContent(rows: List<JSONObject>, onAdd: () -> Unit
         }
     }
     val monthly = rows.filter { it.optString("entry_date").length >= 7 }
-        .groupBy { it.optString("entry_date").take(7) }.toSortedMap().entries.takeLast(6)
+        .groupBy { it.optString("entry_date").take(7) }.toSortedMap().entries.toList().takeLast(6)
         .map { (month, items) -> Triple(month,
             items.filter { it.optString("kind") == "INCOME" }.sumOf { it.optLong("amount_satang") },
             items.filter { it.optString("kind") == "EXPENSE" }.sumOf { it.optLong("amount_satang") }) }
