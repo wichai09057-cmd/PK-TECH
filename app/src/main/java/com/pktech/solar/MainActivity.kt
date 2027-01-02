@@ -163,6 +163,22 @@ private fun JSONArray.toTechs(): List<Tech> = (0 until length()).map { i ->
 }
 private fun money(satang: Long): String = String.format(Locale("th", "TH"), "%,.2f", satang / 100.0)
 private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+private fun payrollBounds(date: String, payDay: String): Pair<String, String> {
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val selected = runCatching { parser.parse(date) }.getOrNull() ?: Date()
+    val start = java.util.Calendar.getInstance().apply { time = selected }
+    val end = java.util.Calendar.getInstance().apply { time = selected }
+    if (payDay == "20") {
+        start.set(java.util.Calendar.DAY_OF_MONTH, 5)
+        end.set(java.util.Calendar.DAY_OF_MONTH, 20)
+    } else {
+        end.set(java.util.Calendar.DAY_OF_MONTH, 4)
+        start.set(java.util.Calendar.DAY_OF_MONTH, 21)
+        start.add(java.util.Calendar.MONTH, -1)
+    }
+    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    return fmt.format(start.time) to fmt.format(end.time)
+}
 private fun q(s: String): String = s.replace("'", "''")
 
 @Composable
@@ -173,6 +189,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
     var notice by remember { mutableStateOf<String?>(null) }
     var techs by remember { mutableStateOf<List<Tech>>(emptyList()) }
     var rows by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var periodRows by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var date by remember { mutableStateOf(today()) }
     var showAdd by remember { mutableStateOf(false) }
     var editTech by remember { mutableStateOf<Tech?>(null) }
@@ -198,6 +215,10 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                         val logs = SupabaseApi.rows("work_logs",
                             "select=*&organization_id=eq.${session.organizationId}&work_date=eq.$date", session.accessToken)
                         rows = (0 until logs.length()).map { logs.getJSONObject(it) }
+                        val bounds = payrollBounds(date, period)
+                        val payroll = SupabaseApi.rows("work_logs",
+                            "select=*&organization_id=eq.${session.organizationId}&work_date=gte.${bounds.first}&work_date=lte.${bounds.second}", session.accessToken)
+                        periodRows = (0 until payroll.length()).map { payroll.getJSONObject(it) }
                     }
                     "รายรับรายจ่าย" -> {
                         val a = SupabaseApi.rows("finance_entries",
@@ -214,7 +235,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
             finally { loading = false }
         }
     }
-    LaunchedEffect(module, date) { reload() }
+    LaunchedEffect(module, date, period) { reload() }
 
     Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,7 +258,15 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                         } catch (e: Exception) { error = e.message }
                     } })
                 "เวลาทำงานและค่าแรงช่าง" -> AttendanceContent(
-                    date, { date = it }, techs, rows, period, { period = it },
+                    date, { date = it }, techs, rows, periodRows, period, { period = it },
+                    onPay = { t, start, end -> scope.launch {
+                        try {
+                            SupabaseApi.update("work_logs",
+                                "organization_id=eq.${session.organizationId}&technician_id=eq.${t.id}&work_date=gte.$start&work_date=lte.$end",
+                                JSONObject().put("paid", true), session.accessToken)
+                            notice = "บันทึกการจ่ายค่าแรงของ ${t.name} แล้ว"; reload()
+                        } catch (e: Exception) { error = e.message ?: "บันทึกการจ่ายเงินไม่สำเร็จ" }
+                    } },
                     onToggle = { t, present -> scope.launch {
                         try {
                             val body = JSONObject().put("organization_id", session.organizationId)
@@ -416,7 +445,8 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
 
 @Composable
 private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: List<Tech>, logs: List<JSONObject>,
-                              period: String, onPeriod: (String) -> Unit,
+                              payrollRows: List<JSONObject>, period: String, onPeriod: (String) -> Unit,
+                              onPay: (Tech, String, String) -> Unit,
                               onToggle: (Tech, Boolean) -> Unit, onAdjust: (Tech, Long, Long) -> Unit) {
     var adjustment by remember { mutableStateOf<Tech?>(null) }
     var advance by remember { mutableStateOf("0") }
@@ -428,6 +458,8 @@ private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: Lis
         FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบจ่าย 5 (21–4)") })
     }
     Text("ไม่มีคูณ 1.5 เท่า • วันหยุดคิดตามค่าแรงปกติ", color = Green, fontSize = 12.sp)
+    val bounds = payrollBounds(date, period)
+    Text("สรุปรอบจ่าย ${bounds.first} ถึง ${bounds.second} (จ่ายวันที่ $period)", color = Gold, fontWeight = FontWeight.Bold)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         techs.forEach { t ->
             val log = logs.firstOrNull { it.optString("technician_id") == t.id }
@@ -436,6 +468,12 @@ private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: Lis
             val advanceValue = log?.optLong("advance_satang") ?: 0L
             val extraValue = log?.optLong("additional_pay_satang") ?: 0L
             val total = (t.wageSatang * days).toLong() + extraValue - advanceValue
+            val periodLogs = payrollRows.filter { it.optString("technician_id") == t.id }
+            val earned = periodLogs.sumOf {
+                ((it.optDouble("normal_days") + it.optDouble("holiday_days")) * it.optLong("wage_per_day_satang")).toLong() +
+                    it.optLong("additional_pay_satang") - it.optLong("advance_satang")
+            }
+            val alreadyPaid = periodLogs.isNotEmpty() && periodLogs.all { it.optBoolean("paid") }
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -450,6 +488,10 @@ private fun AttendanceContent(date: String, onDate: (String) -> Unit, techs: Lis
                     TextButton(onClick = {
                         adjustment = t; advance = (advanceValue / 100.0).toString(); extra = (extraValue / 100.0).toString()
                     }) { Text("เพิ่ม/แก้ไขรายการเบิกและเงินเพิ่มเติม") }
+                    Divider(color = Color.DarkGray)
+                    Text("ยอดสุทธิรอบนี้: ${money(earned)} บาท • ${periodLogs.size} วันบันทึก", color = Gold)
+                    if (alreadyPaid) Text("✓ จ่ายแล้ว", color = Green)
+                    else if (periodLogs.isNotEmpty()) TextButton(onClick = { onPay(t, bounds.first, bounds.second) }) { Text("ทำเครื่องหมายว่าจ่ายแล้ว") }
                 }
             }
         }
