@@ -24,6 +24,27 @@ object SupabaseApi {
     suspend fun signIn(username: String, password: String): AuthSession = withContext(Dispatchers.IO) {
         val login = username.trim().lowercase()
         require(login.isNotBlank() && password.isNotBlank()) { "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน" }
+        // New and existing PK TECH accounts use a deterministic internal email alias.
+        // This also supports technician profiles created before username was stored in profiles.
+        val directAuth = runCatching {
+            JSONObject(request("POST", "/auth/v1/token?grant_type=password",
+                JSONObject().put("email", "$login@accounts.pktech.invalid").put("password", password)))
+        }.getOrNull()
+        if (directAuth != null && directAuth.has("access_token")) {
+            val user = directAuth.getJSONObject("user")
+            val userId = user.getString("id")
+            val profileRows = JSONArray(request("GET",
+                "/rest/v1/profiles?select=display_name,role,organization_id,is_active&id=eq.$userId",
+                token = directAuth.getString("access_token")))
+            require(profileRows.length() == 1) { "ไม่พบข้อมูลบัญชีผู้ใช้ กรุณาติดต่อเจ้าของกิจการ" }
+            val profile = profileRows.getJSONObject(0)
+            require(profile.optBoolean("is_active", true)) { "บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อเจ้าของกิจการ" }
+            return@withContext AuthSession(
+                directAuth.getString("access_token"), directAuth.optString("refresh_token"),
+                userId, profile.optString("display_name").ifBlank { login },
+                profile.optString("role", "technician"), profile.optString("organization_id")
+            )
+        }
         val result = JSONObject(request("POST", "/functions/v1/login-with-username",
             JSONObject().put("username", login).put("password", password)))
         AuthSession(result.getString("access_token"), result.optString("refresh_token"),
@@ -56,6 +77,10 @@ object SupabaseApi {
 
     suspend fun delete(table: String, filter: String, token: String) = withContext(Dispatchers.IO) {
         request("DELETE", "/rest/v1/$table?$filter", token = token, prefer = "return=minimal")
+    }
+
+    suspend fun rpc(functionName: String, body: JSONObject, token: String): String = withContext(Dispatchers.IO) {
+        request("POST", "/rest/v1/rpc/$functionName", body, token, "return=minimal")
     }
 
     suspend fun createTeam(token: String, name: String, username: String, password: String,
