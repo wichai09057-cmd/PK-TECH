@@ -40,11 +40,11 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val Navy = Color(0xFF07162B)
-private val Panel = Color(0xFF102B47)
-private val Cyan = Color(0xFF40C4FF)
-private val Green = Color(0xFF4ADE80)
-private val Gold = Color(0xFFFFD54F)
+private val Navy = Color(0xFF081522)
+private val Panel = Color(0xFF122638)
+private val Cyan = Color(0xFF35BBD3)
+private val Green = Color(0xFF55D6A4)
+private val Gold = Color(0xFFF3C969)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,7 +119,6 @@ private fun LoginScreen(
     Box(Modifier.fillMaxSize()) {
         when (selectedBackground) {
             "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            "emerald" -> Image(painterResource(R.drawable.bg_login_emerald), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -349,7 +348,6 @@ private fun LoginThemeManager(
                 Text("เลือกธีมสำเร็จรูป", fontWeight = FontWeight.Bold)
                 listOf(
                     "pk_tech_bg" to "PK TECH • Solar Blue",
-                    "emerald" to "Emerald • เขียวพลังงาน",
                     "violet" to "Violet • ม่วงทันสมัย",
                     "sunset" to "Sunset • ทองและน้ำเงิน"
                 ).forEach { (id, label) ->
@@ -439,6 +437,10 @@ private fun JSONArray.toTechs(): List<Tech> = (0 until length()).map { i ->
 }
 private fun money(satang: Long): String = String.format(Locale("th", "TH"), "%,.2f", satang / 100.0)
 private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+private fun defaultPayrollPeriod(): String {
+    val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)
+    return if (day <= 5 || day > 20) "5" else "20"
+}
 private fun payrollBounds(date: String, payDay: String): Pair<String, String> {
     val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val selected = runCatching { parser.parse(date) }.getOrNull() ?: Date()
@@ -482,7 +484,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
     var editTech by remember { mutableStateOf<Tech?>(null) }
     var editRow by remember { mutableStateOf<JSONObject?>(null) }
     var kind by remember { mutableStateOf("INCOME") }
-    var period by remember { mutableStateOf("20") }
+    var period by remember { mutableStateOf(defaultPayrollPeriod()) }
     val owner = session.role.equals("owner", true)
     val manager = owner || session.role.equals("supervisor", true) || session.role.equals("lead", true)
     val canAccess = when (module) {
@@ -743,7 +745,7 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
             Field("ชื่อ-นามสกุล", name) { name = it }
             if (initial == null) {
                 Field("ชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-30 ตัว)", username) { username = it }
-                Field("รหัสผ่านตัวเลข 6-8 หลัก", password, KeyboardType.NumberPassword) { password = it }
+                Field("รหัสผ่านตัวเลข 4-8 หลัก", password, KeyboardType.NumberPassword) { password = it.filter { ch -> ch.isDigit() }.take(8) }
             }
             Field("เบอร์โทรศัพท์", phone) { phone = it }
             Field("LINE ID", line) { line = it }
@@ -761,7 +763,7 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
             error = when {
                 name.isBlank() -> "กรุณากรอกชื่อ"
                 initial == null && !Regex("^[a-zA-Z0-9._-]{4,30}$").matches(username) -> "ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ/ตัวเลข 4-30 ตัว"
-                initial == null && !Regex("^\\d{6,8}$").matches(password) -> "รหัสผ่านต้องเป็นตัวเลข 6-8 หลัก"
+                initial == null && !Regex("^\\d{4,8}$").matches(password) -> "รหัสผ่านต้องเป็นตัวเลข 4-8 หลัก"
                 amount == null || amount < 0 -> "กรุณาตรวจสอบค่าแรง"
                 else -> null
             }
@@ -781,6 +783,12 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
     var extra by remember { mutableStateOf("0") }
     val bounds = payrollBounds(date, period)
     val formatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val moveCycle: (Int) -> Unit = { offset ->
+        val calendar = java.util.Calendar.getInstance()
+        calendar.time = formatter.parse(date) ?: Date()
+        calendar.add(java.util.Calendar.MONTH, offset)
+        onDate(formatter.format(calendar.time))
+    }
     val days = remember(bounds.first, bounds.second) {
         val result = mutableListOf<String>()
         val cal = java.util.Calendar.getInstance()
@@ -797,8 +805,18 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
         FilterChip(selected = period == "20", onClick = { onPeriod("20") }, label = { Text("รอบ 5–20 • จ่ายวันที่ 20") })
         FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบ 21–5 • จ่ายวันที่ 5") })
     }
-    Text("รอบ ${bounds.first} ถึง ${bounds.second}  |  ไม่มีคูณ 1.5 เท่า", color = Gold, fontWeight = FontWeight.Bold)
-    Text("แตะช่องวันที่เพื่อสลับ ✓ ทำงาน / X หยุด • แตะปุ่มเบิกเพื่อบันทึกยอดของวันนั้น", color = Color.LightGray, fontSize = 12.sp)
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onClick = { moveCycle(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "งวดก่อนหน้า", tint = Cyan) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("รอบจ่ายวันที่ $period", color = Gold, fontWeight = FontWeight.Bold)
+                Text("${bounds.first} ถึง ${bounds.second}", color = Color.White, fontSize = 13.sp)
+            }
+            IconButton(onClick = { moveCycle(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "งวดถัดไป", tint = Cyan) }
+        }
+    }
+    Text("ไม่มีคูณ 1.5 เท่า • วันหยุดคิดค่าแรงปกติ", color = Gold, fontWeight = FontWeight.Bold)
+    Text("แตะช่องวันที่เพื่อสลับ ✓ ทำงาน / X หยุด • แตะเบิกเพื่อบันทึกรายการของวันนั้น", color = Color.LightGray, fontSize = 12.sp)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp)) {
             Column(Modifier.width(116.dp).padding(end = 4.dp)) {
@@ -908,7 +926,17 @@ private fun ColumnScope.FinanceContent(rows: List<JSONObject>, onAdd: () -> Unit
     }
     val income = rows.filter { it.optString("kind") == "INCOME" }.sumOf { it.optLong("amount_satang") }
     val expense = rows.filter { it.optString("kind") == "EXPENSE" }.sumOf { it.optLong("amount_satang") }
-    Text("รายรับ ${money(income)}  |  รายจ่าย ${money(expense)}  |  คงเหลือ ${money(income-expense)} บาท", color = Green)
+    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("สรุปบัญชีจากรายการล่าสุด ${rows.size} รายการ", color = Color.LightGray, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column { Text("รายรับ", color = Green, fontSize = 12.sp); Text("${money(income)} ฿", color = Color.White, fontWeight = FontWeight.Bold) }
+                Column { Text("รายจ่าย", color = Color(0xFFFF8A80), fontSize = 12.sp); Text("${money(expense)} ฿", color = Color.White, fontWeight = FontWeight.Bold) }
+            }
+            Divider(color = Color(0xFF315064))
+            Text("ยอดคงเหลือ ${money(income-expense)} บาท", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+    }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         rows.forEach { r ->
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
