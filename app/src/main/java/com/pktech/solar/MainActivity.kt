@@ -117,12 +117,12 @@ private fun LoginScreen(
         } else null
     }
     Box(Modifier.fillMaxSize()) {
+        // Built-in themes retain the supplied PK TECH solar/earth composition.
         when (selectedBackground) {
-            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            "pk_tech_bg", "gold", "green", "blue", "violet" ->
+                Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(Color(0x88041425)))
         Column(
@@ -342,38 +342,47 @@ private fun LoginThemeManager(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("จัดการธีมพื้นหลัง") },
+        title = { Text("เลือกธีมล็อกอิน PK TECH") },
         text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("เลือกธีมสำเร็จรูป", fontWeight = FontWeight.Bold)
-                listOf(
-                    "pk_tech_bg" to "PK TECH • Solar Blue",
-                    "violet" to "Violet • ม่วงทันสมัย",
-                    "sunset" to "Sunset • ทองและน้ำเงิน"
-                ).forEach { (id, label) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (selected == id) Color(0x2239BDF8) else Color.Transparent)
-                        .clickable { onSelect(id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ทุกธีมยึดภาพต้นแบบ PK TECH: โลโก้ พลังงานสะอาด โลก และแสงไฟฟ้า", fontSize = 12.sp, color = Color.Gray)
+                val themes = listOf(
+                    Triple("pk_tech_bg", "Original • ต้นแบบ", Color(0xFFF3C969)),
+                    Triple("gold", "Gold • ขอบทองเรืองแสง", Color(0xFFFFC857)),
+                    Triple("green", "Green Energy • เขียวพลังงาน", Color(0xFF55D6A4)),
+                    Triple("blue", "Blue Galaxy • น้ำเงินไฟฟ้า", Color(0xFF35BBD3)),
+                    Triple("violet", "Violet • ม่วงประกายแสง", Color(0xFFB58CFF))
+                )
+                themes.forEach { (id, label, accent) ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected == id) accent.copy(alpha = 0.13f) else Color.Transparent)
+                            .border(if (selected == id) 1.dp else 0.dp, accent.copy(alpha = if (selected == id) 0.9f else 0f), RoundedCornerShape(14.dp))
+                            .clickable { onSelect(id) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(accent))
+                        Spacer(Modifier.width(10.dp))
+                        Text(label, modifier = Modifier.weight(1f), fontWeight = if (selected == id) FontWeight.Bold else FontWeight.Normal)
                         RadioButton(selected == id, onClick = { onSelect(id) })
-                        Text(label, modifier = Modifier.weight(1f))
-                        if (selected == id) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF269B20))
                     }
                 }
-                Divider()
-                Text("รูปภาพพื้นหลังของฉัน", fontWeight = FontWeight.Bold)
-                if (customBackgrounds.isEmpty()) Text("ยังไม่มีรูปภาพที่เพิ่มเอง", color = Color.Gray, fontSize = 13.sp)
+                Text("เพิ่มธีมใหม่จากภาพที่ออกแบบตามต้นแบบ PK TECH", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                if (customBackgrounds.isEmpty()) Text("ยังไม่มีภาพธีมเพิ่มเติม", color = Color.Gray, fontSize = 12.sp)
                 customBackgrounds.forEachIndexed { index, uri ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected == uri, onClick = { onSelect(uri) })
-                        Text("รูปภาพที่เพิ่ม ${index + 1}", modifier = Modifier.weight(1f))
-                        IconButton(onClick = { onDelete(uri) }) { Icon(Icons.Default.Delete, "ลบรูปภาพ", tint = Color(0xFFE57373)) }
+                        Text("ธีมภาพเพิ่มเติม ${index + 1}", modifier = Modifier.weight(1f))
+                        IconButton(onClick = { onDelete(uri) }) { Icon(Icons.Default.Delete, "ลบธีม", tint = Color(0xFFE57373)) }
                     }
                 }
                 OutlinedButton(onClick = onAddPhoto, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.AddPhotoAlternate, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("เพิ่มรูปจากโทรศัพท์")
+                    Text("เพิ่มภาพธีม PK TECH จากโทรศัพท์")
                 }
-                Text("สามารถเลือกธีมสำเร็จรูป เพิ่มรูปจากเครื่อง เลือกใช้ หรือลบรูปที่เพิ่มเองได้ การตั้งค่าจะบันทึกไว้ในเครื่องนี้", fontSize = 12.sp, color = Color.Gray)
+                Text("ธีมที่เลือกจะบันทึกไว้ในเครื่องนี้ และไม่เปลี่ยนหน้าหลักหรือเมนูด้านใน", fontSize = 11.sp, color = Color.Gray)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("เสร็จสิ้น") } }
