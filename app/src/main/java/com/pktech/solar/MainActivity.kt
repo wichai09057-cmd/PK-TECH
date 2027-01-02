@@ -682,10 +682,11 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
 }
 
 @Composable
-private fun ColumnScope.TeamContent(techs: List<Tech>, onAdd: () -> Unit, onEdit: (Tech) -> Unit, onDeactivate: (Tech) -> Unit) {
+private fun ColumnScope.TeamContent(techs: List<Tech>, canManage: Boolean, onAdd: () -> Unit, onEdit: (Tech) -> Unit, onDeactivate: (Tech) -> Unit) {
+    val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("ทีมช่างที่ใช้งาน ${techs.size} คน", color = Color.White, fontWeight = FontWeight.Bold)
-        Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("เพิ่มทีมช่าง") }
+        if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("เพิ่มทีมช่าง") }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         techs.forEach { t ->
@@ -693,15 +694,23 @@ private fun ColumnScope.TeamContent(techs: List<Tech>, onAdd: () -> Unit, onEdit
                 Column(Modifier.padding(14.dp)) {
                     Text(t.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("${t.code} • ${t.role}", color = Cyan)
-                    Text("โทร: ${t.phone}   LINE: ${t.lineId}", color = Color.LightGray)
-                    Text("ค่าแรง/วัน: ${money(t.wageSatang)} บาท", color = Green)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (t.phone.isNotBlank()) TextButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${t.phone}")))
+                        }) { Text("โทร ${t.phone}") }
+                        if (t.lineId.isNotBlank()) TextButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://line.me/R/ti/p/~${Uri.encode(t.lineId)}")))
+                        }) { Text("LINE ${t.lineId}") }
+                    }
+                    Text("ค่าแรง/วัน: ${money(t.wageSatang)} บาท", color = Green)
+                    if (canManage) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { onEdit(t) }) { Text("แก้ไข") }
                         TextButton(onClick = { onDeactivate(t) }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFF8A80))) { Text("ปิดใช้งาน") }
                     }
                 }
             }
         }
+        if (techs.isEmpty()) Text("ยังไม่มีข้อมูลทีมช่าง", color = Color.LightGray)
     }
 }
 
