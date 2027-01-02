@@ -569,11 +569,11 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                             notice = "บันทึกการจ่ายค่าแรงของ ${t.name} แล้ว"; reload()
                         } catch (e: Exception) { error = e.message ?: "บันทึกการจ่ายเงินไม่สำเร็จ" }
                     } },
-                    onToggle = { t, present -> scope.launch {
+                    onToggle = { t, workDate, present -> scope.launch {
                         try {
-                            val existing = rows.firstOrNull { it.optString("technician_id") == t.id }
+                            val existing = periodRows.firstOrNull { it.optString("technician_id") == t.id && it.optString("work_date").take(10) == workDate }
                             val body = JSONObject().put("organization_id", session.organizationId)
-                                .put("technician_id", t.id).put("work_date", date)
+                                .put("technician_id", t.id).put("work_date", workDate)
                                 .put("normal_days", if (present) 1 else 0).put("holiday_days", 0)
                                 .put("wage_per_day_satang", t.wageSatang)
                                 .put("additional_pay_satang", existing?.optLong("additional_pay_satang") ?: 0)
@@ -584,11 +584,11 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                             notice = "บันทึก ${t.name} แล้ว"; reload()
                         } catch (e: Exception) { error = e.message ?: "บันทึกเวลาไม่สำเร็จ" }
                     } },
-                    onAdjust = { t, advance, extra -> scope.launch {
+                    onAdjust = { t, workDate, advance, extra -> scope.launch {
                         try {
-                            val existing = rows.firstOrNull { it.optString("technician_id") == t.id }
+                            val existing = periodRows.firstOrNull { it.optString("technician_id") == t.id && it.optString("work_date").take(10) == workDate }
                             val body = JSONObject().put("organization_id", session.organizationId)
-                                .put("technician_id", t.id).put("work_date", date)
+                                .put("technician_id", t.id).put("work_date", workDate)
                                 .put("normal_days", if (existing?.optBoolean("is_present") == true) 1 else 0)
                                 .put("holiday_days", 0).put("wage_per_day_satang", t.wageSatang)
                                 .put("additional_pay_satang", extra).put("advance_satang", advance)
@@ -774,67 +774,130 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
 private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit, techs: List<Tech>, logs: List<JSONObject>,
                               payrollRows: List<JSONObject>, period: String, onPeriod: (String) -> Unit,
                               onPay: (Tech, String, String) -> Unit,
-                              onToggle: (Tech, Boolean) -> Unit, onAdjust: (Tech, Long, Long) -> Unit) {
-    var adjustment by remember { mutableStateOf<Tech?>(null) }
+                              onToggle: (Tech, String, Boolean) -> Unit,
+                              onAdjust: (Tech, String, Long, Long) -> Unit) {
+    var adjustment by remember { mutableStateOf<Pair<Tech, String>?>(null) }
     var advance by remember { mutableStateOf("0") }
     var extra by remember { mutableStateOf("0") }
-    Text("วันที่บันทึก (YYYY-MM-DD)", color = Color.LightGray)
-    OutlinedTextField(date, onDate, modifier = Modifier.fillMaxWidth(), singleLine = true)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = period == "20", onClick = { onPeriod("20") }, label = { Text("รอบจ่าย 20 (5–20)") })
-        FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบจ่าย 5 (21–5)") })
-    }
-    Text("ไม่มีคูณ 1.5 เท่า • วันหยุดคิดตามค่าแรงปกติ", color = Green, fontSize = 12.sp)
     val bounds = payrollBounds(date, period)
-    Text("สรุปรอบจ่าย ${bounds.first} ถึง ${bounds.second} (จ่ายวันที่ $period)", color = Gold, fontWeight = FontWeight.Bold)
+    val formatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val days = remember(bounds.first, bounds.second) {
+        val result = mutableListOf<String>()
+        val cal = java.util.Calendar.getInstance()
+        cal.time = formatter.parse(bounds.first) ?: Date()
+        val last = formatter.parse(bounds.second) ?: Date()
+        while (!cal.time.after(last)) {
+            result.add(formatter.format(cal.time))
+            cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        result
+    }
+    Text("ตารางลงเวลาทำงานและค่าแรง", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = period == "20", onClick = { onPeriod("20") }, label = { Text("รอบ 5–20 • จ่ายวันที่ 20") })
+        FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบ 21–5 • จ่ายวันที่ 5") })
+    }
+    Text("รอบ \${bounds.first} ถึง \${bounds.second}  |  ไม่มีคูณ 1.5 เท่า", color = Gold, fontWeight = FontWeight.Bold)
+    Text("แตะช่องวันที่เพื่อสลับ ✓ ทำงาน / X หยุด • แตะปุ่มเบิกเพื่อบันทึกยอดของวันนั้น", color = Color.LightGray, fontSize = 12.sp)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp)) {
+            Column(Modifier.width(116.dp).padding(end = 4.dp)) {
+                Text("รายชื่อช่าง", color = Cyan, fontWeight = FontWeight.Bold, modifier = Modifier.height(42.dp).wrapContentHeight(Alignment.CenterVertically))
+                techs.forEach { t ->
+                    Column(Modifier.height(90.dp).fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+                        Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("\${money(t.wageSatang)}/วัน", color = Color.LightGray, fontSize = 11.sp)
+                    }
+                }
+            }
+            Column {
+                Row {
+                    days.forEach { day ->
+                        val d = day.takeLast(2).toIntOrNull() ?: 0
+                        Column(Modifier.width(48.dp).height(42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(d.toString(), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(day.substring(5, 7), color = Color.LightGray, fontSize = 9.sp)
+                        }
+                    }
+                }
+                techs.forEach { t ->
+                    Row(Modifier.height(90.dp), verticalAlignment = Alignment.CenterVertically) {
+                        days.forEach { day ->
+                            val log = payrollRows.firstOrNull {
+                                it.optString("technician_id") == t.id && it.optString("work_date").take(10) == day
+                            }
+                            val present = log?.optBoolean("is_present") ?: false
+                            val isPaid = log?.optBoolean("paid") ?: false
+                            Column(Modifier.width(48.dp).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Surface(
+                                    onClick = { if (!isPaid) onToggle(t, day, !present) },
+                                    enabled = !isPaid,
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (isPaid) Color(0xFF263746) else if (present) Color(0xFF145A3A) else Color(0xFF482B35),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(if (isPaid) "จ่าย" else if (present) "✓" else if (log != null) "X" else "·",
+                                            color = if (present) Green else Color(0xFFFFA0A0), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    }
+                                }
+                                TextButton(
+                                    onClick = {
+                                        adjustment = t to day
+                                        advance = ((log?.optLong("advance_satang") ?: 0L) / 100.0).toString()
+                                        extra = ((log?.optLong("additional_pay_satang") ?: 0L) / 100.0).toString()
+                                    },
+                                    enabled = !isPaid,
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.height(30.dp)
+                                ) { Text("เบิก", fontSize = 10.sp, color = Gold) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Divider(color = Color.DarkGray, thickness = 1.dp)
         techs.forEach { t ->
-            val log = logs.firstOrNull { it.optString("technician_id") == t.id }
-            val present = log?.optBoolean("is_present") ?: false
-            val days = log?.optDouble("normal_days", 0.0) ?: 0.0
-            val advanceValue = log?.optLong("advance_satang") ?: 0L
-            val extraValue = log?.optLong("additional_pay_satang") ?: 0L
-            val total = (t.wageSatang * days).toLong() + extraValue - advanceValue
-            val periodLogs = payrollRows.filter { it.optString("technician_id") == t.id }
-            val unpaidLogs = periodLogs.filterNot { it.optBoolean("paid") }
-            val earned = unpaidLogs.sumOf {
+            val entries = payrollRows.filter { it.optString("technician_id") == t.id }
+            val worked = entries.sumOf { it.optDouble("normal_days", 0.0) + it.optDouble("holiday_days", 0.0) }
+            val earned = entries.sumOf {
                 ((it.optDouble("normal_days") + it.optDouble("holiday_days")) * it.optLong("wage_per_day_satang")).toLong() +
                     it.optLong("additional_pay_satang") - it.optLong("advance_satang")
             }
-            val alreadyPaid = periodLogs.isNotEmpty() && unpaidLogs.isEmpty()
+            val advances = entries.sumOf { it.optLong("advance_satang") }
+            val paid = entries.isNotEmpty() && entries.all { it.optBoolean("paid") }
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("ค่าแรง/วัน ${money(t.wageSatang)}", color = Color.LightGray)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(enabled = log?.optBoolean("paid") != true, onClick = { onToggle(t, true) }) { Text(if (present) "✓ ทำงาน" else "ทำงาน") }
-                            OutlinedButton(enabled = log?.optBoolean("paid") != true, onClick = { onToggle(t, false) }) { Text(if (!present) "X หยุด" else "หยุด") }
-                        }
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("ทำงาน $worked วัน • เบิกรวม \${money(advances)} บาท", color = Color.LightGray)
+                    Text("ยอดสุทธิรอบนี้ \${money(earned)} บาท", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    if (paid) Text("✓ จ่ายครบแล้ว", color = Green)
+                    else if (entries.isNotEmpty()) Button(onClick = { onPay(t, bounds.first, bounds.second) }) {
+                        Text("ยืนยันจ่ายค่าแรง \${period} นี้")
                     }
-                    Text("รวมวันนี้ ${money(total)} บาท  •  เบิก ${money(advanceValue)}", color = Green)
-                    TextButton(enabled = log?.optBoolean("paid") != true, onClick = {
-                        adjustment = t; advance = (advanceValue / 100.0).toString(); extra = (extraValue / 100.0).toString()
-                    }) { Text("เพิ่ม/แก้ไขรายการเบิกและเงินเพิ่มเติม") }
-                    Divider(color = Color.DarkGray)
-                    Text("ยอดค้างจ่ายรอบนี้: ${money(earned)} บาท • ${unpaidLogs.size} วัน", color = Gold)
-                    if (alreadyPaid) Text("✓ จ่ายครบแล้ว", color = Green)
-                    else if (periodLogs.isNotEmpty()) TextButton(onClick = { onPay(t, bounds.first, bounds.second) }) { Text("ทำเครื่องหมายว่าจ่ายแล้ว") }
                 }
             }
         }
     }
-    if (adjustment != null) AlertDialog(onDismissRequest = { adjustment = null }, title = { Text("รายการเบิก/เพิ่มเติม") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Field("ยอดเบิก (บาท)", advance, KeyboardType.Decimal) { advance = it }
-            Field("เงินเพิ่มเติม (บาท)", extra, KeyboardType.Decimal) { extra = it }
-        } },
-        confirmButton = { TextButton(onClick = {
-            val a = advance.toDoubleOrNull() ?: 0.0
-            val e = extra.toDoubleOrNull() ?: 0.0
-            if (a >= 0 && e >= 0) { onAdjust(adjustment!!, (a * 100).toLong(), (e * 100).toLong()); adjustment = null }
-        }) { Text("บันทึก") } },
-        dismissButton = { TextButton(onClick = { adjustment = null }) { Text("ยกเลิก") } })
+    if (adjustment != null) {
+        val target = adjustment!!
+        AlertDialog(onDismissRequest = { adjustment = null }, title = { Text("เบิก/เพิ่มเติม • \${target.first.name}") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("วันที่ \${target.second}")
+                Field("ยอดเบิก (บาท)", advance, KeyboardType.Decimal) { advance = it }
+                Field("เงินเพิ่มเติม (บาท)", extra, KeyboardType.Decimal) { extra = it }
+            } },
+            confirmButton = { TextButton(onClick = {
+                val a = advance.toDoubleOrNull() ?: 0.0
+                val e = extra.toDoubleOrNull() ?: 0.0
+                if (a >= 0 && e >= 0) {
+                    onAdjust(target.first, target.second, (a * 100).toLong(), (e * 100).toLong())
+                    adjustment = null
+                }
+            }) { Text("บันทึก") } },
+            dismissButton = { TextButton(onClick = { adjustment = null }) { Text("ยกเลิก") } })
+    }
 }
 
 @Composable
