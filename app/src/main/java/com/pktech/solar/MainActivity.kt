@@ -134,37 +134,109 @@ private fun LoginScreen(
         Box(Modifier.fillMaxSize().background(Color(0x88041425)))
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            // PK TECH branded header and introduction, based on the supplied reference.
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    Modifier.size(58.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xCC071A2B))
+                        .border(1.5.dp, themeAccent, RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null,
+                        Modifier.fillMaxSize().padding(5.dp), contentScale = ContentScale.Fit)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("PK TECH", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("SOLAR • ELECTRICAL • SERVICE", color = Color(0xFF69DCE8),
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                }
+                TextButton(onClick = { showThemeManager = true }) {
+                    Icon(Icons.Default.Palette, null, tint = themeAccent)
+                    Text("ธีม", color = Color.White)
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("ระบบบริหารงานช่างและจัดการกิจการ", color = Color(0xFF72E0BC),
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("PK TECH โซล่าเซลล์และไฟฟ้า", color = Color.White,
+                    fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                Text("รวมงานติดตั้ง จัดการทีมช่าง ลงเวลา สรุปค่าแรง และบัญชีรายรับรายจ่าย ไว้ในแอปเดียว",
+                    color = Color(0xFFE1EDF4), fontSize = 14.sp, textAlign = TextAlign.Center,
+                    lineHeight = 22.sp)
+                Text("บริการของเรา", color = Color(0xFFD5E4EC), fontSize = 13.sp)
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "☀" to "ติดตั้ง\nโซล่า",
+                    "ϟ" to "ไฟฟ้า\nอาคาร",
+                    "♧" to "ล้างแผง\nโซล่า",
+                    "⚒" to "ซ่อมอิน\nเวอร์เตอร์",
+                    "⌖" to "สำรวจ\nออกแบบ"
+                ).forEachIndexed { index, item ->
+                    Column(
+                        Modifier.width(94.dp).clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xB9081728))
+                            .border(1.dp, listOf(Color(0xFFFFD45C), Color(0xFF54DCEB),
+                                Color(0xFF62D9B0), Color(0xFFB69AFF), Color(0xFF72C8F0))[index].copy(alpha = 0.65f),
+                                RoundedCornerShape(18.dp))
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(item.first, color = listOf(Color(0xFFFFD45C), Color(0xFF54DCEB),
+                            Color(0xFF62D9B0), Color(0xFFB69AFF), Color(0xFF72C8F0))[index],
+                            fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = Color.White, fontSize = 12.sp,
+                            textAlign = TextAlign.Center, lineHeight = 17.sp)
+                    }
+                }
+            }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xF20A2945), Color(0xF2081B30))))
-                    .border(2.dp, themeAccent.copy(alpha = 0.9f), RoundedCornerShape(28.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xF20A1C27), Color(0xF20A1721))))
+                    .border(1.5.dp, themeAccent.copy(alpha = 0.75f), RoundedCornerShape(28.dp))
                     .padding(horizontal = 18.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    Modifier.size(104.dp).clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFF09213A))
-                        .border(1.5.dp, themeAccent.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
-                    contentAlignment = Alignment.Center
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF050F1D)).padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Image(
-                        painterResource(R.drawable.ic_launcher_foreground), null,
-                        Modifier.fillMaxSize().padding(5.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-                Text("PK TECH", color = Gold, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
-                Text("เริ่มต้นใช้งาน PK TECH", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("ระบบบริหารงานช่างและกิจการ", color = Color(0xFFB8DDF2), fontSize = 13.sp)
-                TextButton(onClick = { showThemeManager = true }) {
-                    Icon(Icons.Default.Palette, null, tint = themeAccent)
-                    Spacer(Modifier.width(6.dp))
-                    Text("ปรับแต่งธีมพื้นหลังหน้าล็อกอิน", color = Color.White)
+                    listOf("เข้าสู่ระบบ", "สมัครสมาชิก").forEachIndexed { index, label ->
+                        val active = isRegister == (index == 1)
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
+                                .background(if (active) Color(0xFF3B3219) else Color.Transparent)
+                                .border(if (active) 1.dp else 0.dp,
+                                    if (active) Gold else Color.Transparent, RoundedCornerShape(15.dp))
+                                .clickable(enabled = !loading) {
+                                    isRegister = index == 1
+                                    error = null
+                                    confirmPass = ""
+                                }.padding(vertical = 13.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, color = if (active) Gold else Color(0xFFD4DFE8),
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -195,7 +267,7 @@ private fun LoginScreen(
                 }
                 OutlinedTextField(
                     name, { name = it.trimStart(); error = null },
-                    label = { Text("ชื่อผู้ใช้ (ภาษาอังกฤษ/ตัวเลข 4–30 ตัว)") },
+                    label = { Text("ชื่อผู้ใช้งาน") },
                     leadingIcon = { Icon(Icons.Default.Person, null) },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
@@ -273,10 +345,10 @@ private fun LoginScreen(
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF123B5A),
-                        contentColor = Color.White
+                        containerColor = Color(0xFFE8B936),
+                        contentColor = Color(0xFF101923)
                     ),
-                    border = BorderStroke(1.5.dp, Gold)
+                    border = BorderStroke(1.5.dp, Color(0xFFFFDF70))
                 ) {
                     if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else {
@@ -306,7 +378,7 @@ private fun LoginScreen(
                     )
                 } else {
                     Text(
-                        "PK TECH • SECURE ACCESS",
+                        "PK TECH • ระบบบริหารงานช่างและกิจการ",
                         color = Color(0xFFB8DDF2), fontSize = 10.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                     )
