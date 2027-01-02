@@ -2,7 +2,6 @@ package com.pktech.solar
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -23,48 +22,29 @@ object SupabaseApi {
     suspend fun signIn(username: String, password: String): AuthSession = withContext(Dispatchers.IO) {
         val login = username.trim().lowercase()
         require(login.isNotBlank() && password.isNotBlank()) { "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน" }
-        val email = if (login.contains("@")) login else "$login@accounts.pktech.invalid"
-        val authBody = JSONObject().put("email", email).put("password", password)
-        val authJson = JSONObject(request(
+        val body = JSONObject().put("username", login).put("password", password)
+        val result = JSONObject(request(
             method = "POST",
-            path = "/auth/v1/token?grant_type=password",
-            body = authBody
+            path = "/functions/v1/login-with-username",
+            body = body
         ))
-        val token = authJson.getString("access_token")
-        val refresh = authJson.optString("refresh_token")
-        val userId = authJson.getJSONObject("user").getString("id")
-
-        val profileText = request(
-            method = "GET",
-            path = "/rest/v1/profiles?id=eq.$userId&select=display_name,role,organization_id",
-            accessToken = token
-        )
-        val profiles = JSONArray(profileText)
-        if (profiles.length() == 0) throw IllegalStateException("ไม่พบข้อมูลโปรไฟล์ผู้ใช้ กรุณาติดต่อเจ้าของกิจการ")
-        val profile = profiles.getJSONObject(0)
         AuthSession(
-            accessToken = token,
-            refreshToken = refresh,
-            userId = userId,
-            displayName = profile.optString("display_name").ifBlank { login },
-            role = profile.optString("role", "technician"),
-            organizationId = profile.optString("organization_id")
+            accessToken = result.getString("access_token"),
+            refreshToken = result.optString("refresh_token"),
+            userId = result.getString("user_id"),
+            displayName = result.optString("display_name").ifBlank { login },
+            role = result.optString("role", "technician"),
+            organizationId = result.optString("organization_id")
         )
     }
 
-    private fun request(
-        method: String,
-        path: String,
-        body: JSONObject? = null,
-        accessToken: String? = null
-    ): String {
+    private fun request(method: String, path: String, body: JSONObject? = null): String {
         val connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
             readTimeout = 20000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
             setRequestProperty("Accept", "application/json")
-            if (accessToken != null) setRequestProperty("Authorization", "Bearer $accessToken")
             if (body != null) {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
