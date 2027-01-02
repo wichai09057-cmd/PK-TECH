@@ -166,12 +166,23 @@ private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(D
 private fun payrollBounds(date: String, payDay: String): Pair<String, String> {
     val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val selected = runCatching { parser.parse(date) }.getOrNull() ?: Date()
+    val selectedCalendar = java.util.Calendar.getInstance().apply { time = selected }
+    val day = selectedCalendar.get(java.util.Calendar.DAY_OF_MONTH)
     val start = java.util.Calendar.getInstance().apply { time = selected }
     val end = java.util.Calendar.getInstance().apply { time = selected }
+
     if (payDay == "20") {
+        if (day > 20) {
+            start.add(java.util.Calendar.MONTH, 1)
+            end.add(java.util.Calendar.MONTH, 1)
+        }
         start.set(java.util.Calendar.DAY_OF_MONTH, 5)
         end.set(java.util.Calendar.DAY_OF_MONTH, 20)
     } else {
+        if (day > 5) {
+            start.add(java.util.Calendar.MONTH, 1)
+            end.add(java.util.Calendar.MONTH, 1)
+        }
         end.set(java.util.Calendar.DAY_OF_MONTH, 4)
         start.set(java.util.Calendar.DAY_OF_MONTH, 21)
         start.add(java.util.Calendar.MONTH, -1)
