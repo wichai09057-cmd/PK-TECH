@@ -41,7 +41,7 @@ import java.util.Locale
 import java.util.UUID
 
 private val Navy = Color(0xFF07162B)
-private val Panel = Color(0xFF102B47)
+private val Panel = Color(0xFF1D293A)
 private val Cyan = Color(0xFF40C4FF)
 private val Green = Color(0xFF4ADE80)
 private val Gold = Color(0xFFFFD54F)
@@ -457,12 +457,20 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
     }
     LaunchedEffect(module, date, period) { reload() }
 
-    Column(Modifier.fillMaxSize().background(Navy).systemBarsPadding().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize()
+        .background(Brush.verticalGradient(listOf(Color(0xFF101827), Color(0xFF0B253A))))
+        .systemBarsPadding().padding(16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF087B57), Color(0xFF08A66C))))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White) }
             Text(module, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { reload() }) { Icon(Icons.Default.Refresh, null, tint = Cyan) }
+            IconButton(onClick = { reload() }) { Icon(Icons.Default.Refresh, null, tint = Color.White) }
         }
+        Spacer(Modifier.height(12.dp))
         if (!owner && module != "ใบงานติดตั้ง") {
             Text("บัญชีนี้ไม่มีสิทธิ์เปิดส่วนนี้", color = Color(0xFFFF8A80))
         } else {
