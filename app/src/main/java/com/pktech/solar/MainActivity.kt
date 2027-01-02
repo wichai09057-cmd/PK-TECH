@@ -90,6 +90,10 @@ private fun LoginScreen(
     var showThemeManager by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("pktech_login_theme", android.content.Context.MODE_PRIVATE) }
+    var rememberLogin by remember { mutableStateOf(prefs.getBoolean("remember_login", false)) }
+    LaunchedEffect(Unit) {
+        if (rememberLogin) name = prefs.getString("remembered_username", "") ?: ""
+    }
     var selectedBackground by remember { mutableStateOf(prefs.getString("selected_background", "pk_tech_bg") ?: "pk_tech_bg") }
     val customBackgrounds = remember { mutableStateListOf<String>().apply {
         addAll(prefs.getStringSet("custom_backgrounds", emptySet()) ?: emptySet())
@@ -121,48 +125,48 @@ private fun LoginScreen(
             else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         }
-        Box(Modifier.fillMaxSize().background(Color(0x66041425)))
-        Image(
-            painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier.align(Alignment.Center).size(300.dp),
-            contentScale = ContentScale.Fit,
-            alpha = 0.13f
-        )
+        Box(Modifier.fillMaxSize().background(Color(0x88041425)))
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 22.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                Modifier.size(116.dp).clip(RoundedCornerShape(30.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xEE123D5B), Color(0xEE07182D))))
-                    .border(2.dp, Gold.copy(alpha = 0.9f), RoundedCornerShape(30.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painterResource(R.drawable.ic_launcher_foreground), null,
-                    Modifier.fillMaxSize().padding(7.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Spacer(Modifier.height(9.dp))
-            Text("PK TECH", color = Gold, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
-            Text("ระบบบริหารงานช่างและกิจการ", color = Color.White, fontSize = 14.sp)
-            Text("SOLAR • ELECTRICAL • SERVICE", color = Color(0xFFB8DDF2), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = { showThemeManager = true }) {
-                Icon(Icons.Default.Palette, null, tint = Gold)
-                Spacer(Modifier.width(6.dp))
-                Text("ปรับแต่งธีมพื้นหลังหน้าล็อกอิน", color = Color.White)
-            }
-            Spacer(Modifier.height(10.dp))
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xF20A2945), Color(0xF2081B30))))
-                    .border(1.5.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(24.dp)).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .border(2.dp, Cyan.copy(alpha = 0.9f), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Box(
+                    Modifier.size(104.dp).clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xFF09213A))
+                        .border(1.5.dp, Cyan.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground), null,
+                        Modifier.fillMaxSize().padding(5.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Text("PK TECH", color = Gold, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Text("เริ่มต้นใช้งาน PK TECH", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("ระบบบริหารงานช่างและกิจการ", color = Color(0xFFB8DDF2), fontSize = 13.sp)
+                TextButton(onClick = { showThemeManager = true }) {
+                    Icon(Icons.Default.Palette, null, tint = Cyan)
+                    Spacer(Modifier.width(6.dp))
+                    Text("ปรับแต่งธีมพื้นหลังหน้าล็อกอิน", color = Color.White)
+                }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xCC06182B))
+                        .border(1.dp, Cyan.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
                 Text(
                     if (isRegister) "สมัครสมาชิกเจ้าของกิจการ" else "เข้าสู่ระบบ",
                     color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Bold,
@@ -210,6 +214,29 @@ private fun LoginScreen(
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (!isRegister) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            rememberLogin = !rememberLogin
+                            prefs.edit().putBoolean("remember_login", rememberLogin)
+                                .putString("remembered_username", if (rememberLogin) name.trim() else "")
+                                .apply()
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = rememberLogin,
+                            onCheckedChange = {
+                                rememberLogin = it
+                                prefs.edit().putBoolean("remember_login", it)
+                                    .putString("remembered_username", if (it) name.trim() else "")
+                                    .apply()
+                            },
+                            colors = CheckboxDefaults.colors(checkedColor = Cyan, uncheckedColor = Color(0xFFB8DDF2))
+                        )
+                        Text("จดจำชื่อผู้ใช้", color = Color(0xFFEAF6FF), fontSize = 13.sp)
+                    }
+                }
                 if (error != null) Text(error!!, color = Color(0xFFFF8A80), fontSize = 13.sp)
                 Button(
                     onClick = {
@@ -227,6 +254,10 @@ private fun LoginScreen(
                                 } else {
                                     onLogin(name.trim().lowercase(), pass)
                                 }
+                                if (!isRegister && rememberLogin) {
+                                    prefs.edit().putBoolean("remember_login", true)
+                                        .putString("remembered_username", name.trim()).apply()
+                                }
                                 onSuccess(session)
                             } catch (e: Exception) {
                                 error = e.message ?: if (isRegister) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ"
@@ -235,7 +266,11 @@ private fun LoginScreen(
                     },
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF123B5A),
+                        contentColor = Color.White
+                    ),
+                    border = BorderStroke(1.5.dp, Gold)
                 ) {
                     if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else {
@@ -262,6 +297,12 @@ private fun LoginScreen(
                     Text(
                         "บัญชีที่สมัครจะเป็นเจ้าของกิจการและมีพื้นที่ข้อมูลแยกจากกิจการอื่น ลูกทีมให้เจ้าของกิจการสร้างบัญชีภายหลัง",
                         color = Color(0xFFB9D8EE), fontSize = 12.sp, textAlign = TextAlign.Center
+                    )
+                } else {
+                    Text(
+                        "PK TECH • SECURE ACCESS",
+                        color = Color(0xFFB8DDF2), fontSize = 10.sp,
+                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                     )
                 }
             }
