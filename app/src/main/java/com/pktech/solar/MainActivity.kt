@@ -743,7 +743,7 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
             Field("ชื่อ-นามสกุล", name) { name = it }
             if (initial == null) {
                 Field("ชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-30 ตัว)", username) { username = it }
-                Field("รหัสผ่านตัวเลข 4-8 หลัก", password, KeyboardType.NumberPassword) { password = it }
+                Field("รหัสผ่านตัวเลข 6-8 หลัก", password, KeyboardType.NumberPassword) { password = it }
             }
             Field("เบอร์โทรศัพท์", phone) { phone = it }
             Field("LINE ID", line) { line = it }
@@ -761,7 +761,7 @@ private fun TeamDialog(initial: Tech?, onDismiss: () -> Unit,
             error = when {
                 name.isBlank() -> "กรุณากรอกชื่อ"
                 initial == null && !Regex("^[a-zA-Z0-9._-]{4,30}$").matches(username) -> "ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ/ตัวเลข 4-30 ตัว"
-                initial == null && !Regex("^\\d{4,8}$").matches(password) -> "รหัสผ่านต้องเป็นตัวเลข 4-8 หลัก"
+                initial == null && !Regex("^\\d{6,8}$").matches(password) -> "รหัสผ่านต้องเป็นตัวเลข 4-8 หลัก"
                 amount == null || amount < 0 -> "กรุณาตรวจสอบค่าแรง"
                 else -> null
             }
