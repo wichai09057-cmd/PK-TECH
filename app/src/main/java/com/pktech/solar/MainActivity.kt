@@ -95,6 +95,13 @@ private fun LoginScreen(
         if (rememberLogin) name = prefs.getString("remembered_username", "") ?: ""
     }
     var selectedBackground by remember { mutableStateOf(prefs.getString("selected_background", "pk_tech_bg") ?: "pk_tech_bg") }
+    val themeAccent = when (selectedBackground) {
+        "gold" -> Color(0xFFFFC857)
+        "green" -> Color(0xFF55D6A4)
+        "blue" -> Color(0xFF35BBD3)
+        "violet" -> Color(0xFFB58CFF)
+        else -> Cyan
+    }
     val customBackgrounds = remember { mutableStateListOf<String>().apply {
         addAll(prefs.getStringSet("custom_backgrounds", emptySet()) ?: emptySet())
     } }
@@ -134,7 +141,7 @@ private fun LoginScreen(
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xF20A2945), Color(0xF2081B30))))
-                    .border(2.dp, Cyan.copy(alpha = 0.9f), RoundedCornerShape(28.dp))
+                    .border(2.dp, themeAccent.copy(alpha = 0.9f), RoundedCornerShape(28.dp))
                     .padding(horizontal = 18.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -142,7 +149,7 @@ private fun LoginScreen(
                 Box(
                     Modifier.size(104.dp).clip(RoundedCornerShape(24.dp))
                         .background(Color(0xFF09213A))
-                        .border(1.5.dp, Cyan.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
+                        .border(1.5.dp, themeAccent.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -155,14 +162,14 @@ private fun LoginScreen(
                 Text("เริ่มต้นใช้งาน PK TECH", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("ระบบบริหารงานช่างและกิจการ", color = Color(0xFFB8DDF2), fontSize = 13.sp)
                 TextButton(onClick = { showThemeManager = true }) {
-                    Icon(Icons.Default.Palette, null, tint = Cyan)
+                    Icon(Icons.Default.Palette, null, tint = themeAccent)
                     Spacer(Modifier.width(6.dp))
                     Text("ปรับแต่งธีมพื้นหลังหน้าล็อกอิน", color = Color.White)
                 }
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                         .background(Color(0xCC06182B))
-                        .border(1.dp, Cyan.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                        .border(1.dp, themeAccent.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
@@ -231,7 +238,7 @@ private fun LoginScreen(
                                     .putString("remembered_username", if (it) name.trim() else "")
                                     .apply()
                             },
-                            colors = CheckboxDefaults.colors(checkedColor = Cyan, uncheckedColor = Color(0xFFB8DDF2))
+                            colors = CheckboxDefaults.colors(checkedColor = themeAccent, uncheckedColor = Color(0xFFB8DDF2))
                         )
                         Text("จดจำชื่อผู้ใช้", color = Color(0xFFEAF6FF), fontSize = 13.sp)
                     }
@@ -289,7 +296,7 @@ private fun LoginScreen(
                 ) {
                     Text(
                         if (isRegister) "มีบัญชีอยู่แล้ว? กลับไปเข้าสู่ระบบ" else "ยังไม่เคยใช้งาน? สมัครสมาชิกเจ้าของกิจการ",
-                        color = Cyan, textAlign = TextAlign.Center
+                        color = themeAccent, textAlign = TextAlign.Center
                     )
                 }
                 if (isRegister) {
