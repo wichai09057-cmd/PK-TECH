@@ -51,6 +51,9 @@ private fun PkTechApp() {
     if (session == null) {
         LoginScreen(
             onLogin = { name, pass -> SupabaseApi.signIn(name, pass) },
+            onRegister = { fullName, phone, username, password ->
+                SupabaseApi.registerOwner(fullName, phone, username, password)
+            },
             onSuccess = { session = it }
         )
     } else if (selected != null) {
@@ -63,29 +66,70 @@ private fun PkTechApp() {
 @Composable
 private fun LoginScreen(
     onLogin: suspend (String, String) -> AuthSession,
+    onRegister: suspend (String, String, String, String) -> AuthSession,
     onSuccess: (AuthSession) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    var confirmPass by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
+    var isRegister by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.bg_login_pktech), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(0.55f))
+        Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Color(0x55041425)))
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground), null,
+                Modifier.size(104.dp).padding(4.dp)
+            )
+            Text("PK TECH", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ระบบบริหารงานช่างและกิจการ", color = Color.White, fontSize = 14.sp)
+            Spacer(Modifier.height(18.dp))
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xE6051A38))
-                    .border(2.dp, Cyan, RoundedCornerShape(22.dp)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xF0082039))
+                    .border(1.5.dp, Cyan, RoundedCornerShape(24.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("PK TECH", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                OutlinedTextField(name, { name = it; error = null }, label = { Text("ชื่อผู้ใช้") },
-                    leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(
+                    if (isRegister) "สมัครสมาชิกเจ้าของกิจการ" else "เข้าสู่ระบบ",
+                    color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
+                )
+                if (isRegister) {
+                    OutlinedTextField(
+                        fullName, { fullName = it; error = null },
+                        label = { Text("ชื่อเจ้าของกิจการ / ชื่อกิจการ") },
+                        leadingIcon = { Icon(Icons.Default.Business, null) },
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        phone, { phone = it; error = null },
+                        label = { Text("เบอร์โทรศัพท์ (ไม่บังคับ)") },
+                        leadingIcon = { Icon(Icons.Default.Phone, null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
-                    pass, { pass = it; error = null }, label = { Text("รหัสผ่าน") },
+                    name, { name = it.trimStart(); error = null },
+                    label = { Text("ชื่อผู้ใช้ (ภาษาอังกฤษ/ตัวเลข 4–30 ตัว)") },
+                    leadingIcon = { Icon(Icons.Default.Person, null) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    pass, { pass = it; error = null },
+                    label = { Text(if (isRegister) "รหัสผ่าน (อย่างน้อย 6 ตัว)" else "รหัสผ่าน") },
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     trailingIcon = { IconButton(onClick = { visible = !visible }) {
                         Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null)
@@ -94,22 +138,71 @@ private fun LoginScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
-                if (error != null) Text(error!!, color = Color(0xFFFF8A80))
-                Button(onClick = {
-                    if (name.isBlank() || pass.isBlank()) error = "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน"
-                    else scope.launch {
-                        loading = true; error = null
-                        try { onSuccess(onLogin(name.trim(), pass)) }
-                        catch (e: Exception) { error = e.message ?: "เข้าสู่ระบบไม่สำเร็จ" }
-                        finally { loading = false }
-                    }
-                }, enabled = !loading, modifier = Modifier.fillMaxWidth().height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
+                if (isRegister) {
+                    OutlinedTextField(
+                        confirmPass, { confirmPass = it; error = null },
+                        label = { Text("ยืนยันรหัสผ่าน") },
+                        leadingIcon = { Icon(Icons.Default.LockReset, null) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (error != null) Text(error!!, color = Color(0xFFFF8A80), fontSize = 13.sp)
+                Button(
+                    onClick = {
+                        val validUsername = Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{3,29}$").matches(name.trim())
+                        if (!validUsername) error = "ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ/ตัวเลข 4–30 ตัว"
+                        else if (pass.length < 6 || pass.length > 128) error = "รหัสผ่านต้องมี 6–128 ตัวอักษร"
+                        else if (isRegister && fullName.isBlank()) error = "กรุณากรอกชื่อเจ้าของกิจการหรือชื่อกิจการ"
+                        else if (isRegister && pass != confirmPass) error = "รหัสผ่านยืนยันไม่ตรงกัน"
+                        else scope.launch {
+                            loading = true
+                            error = null
+                            try {
+                                val session = if (isRegister) {
+                                    onRegister(fullName.trim(), phone.trim(), name.trim().lowercase(), pass)
+                                } else {
+                                    onLogin(name.trim().lowercase(), pass)
+                                }
+                                onSuccess(session)
+                            } catch (e: Exception) {
+                                error = e.message ?: if (isRegister) "สมัครสมาชิกไม่สำเร็จ" else "เข้าสู่ระบบไม่สำเร็จ"
+                            } finally { loading = false }
+                        }
+                    },
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))
+                ) {
                     if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else { Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                    else {
+                        Icon(if (isRegister) Icons.Default.PersonAdd else Icons.AutoMirrored.Filled.Login, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (isRegister) "สร้างบัญชีเจ้าของกิจการ" else "เข้าสู่ระบบ", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        isRegister = !isRegister
+                        error = null
+                        confirmPass = ""
+                    },
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (isRegister) "มีบัญชีอยู่แล้ว? กลับไปเข้าสู่ระบบ" else "ยังไม่เคยใช้งาน? สมัครสมาชิกเจ้าของกิจการ",
+                        color = Cyan, textAlign = TextAlign.Center
+                    )
+                }
+                if (isRegister) {
+                    Text(
+                        "บัญชีที่สมัครจะเป็นเจ้าของกิจการและมีพื้นที่ข้อมูลแยกจากกิจการอื่น ลูกทีมให้เจ้าของกิจการสร้างบัญชีภายหลัง",
+                        color = Color(0xFFB9D8EE), fontSize = 12.sp, textAlign = TextAlign.Center
+                    )
                 }
             }
-            Spacer(Modifier.weight(0.25f))
         }
     }
 }
