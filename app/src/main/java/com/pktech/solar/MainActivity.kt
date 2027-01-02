@@ -183,7 +183,7 @@ private fun payrollBounds(date: String, payDay: String): Pair<String, String> {
             start.add(java.util.Calendar.MONTH, 1)
             end.add(java.util.Calendar.MONTH, 1)
         }
-        end.set(java.util.Calendar.DAY_OF_MONTH, 4)
+        end.set(java.util.Calendar.DAY_OF_MONTH, 5)
         start.set(java.util.Calendar.DAY_OF_MONTH, 21)
         start.add(java.util.Calendar.MONTH, -1)
     }
@@ -491,11 +491,12 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
             val extraValue = log?.optLong("additional_pay_satang") ?: 0L
             val total = (t.wageSatang * days).toLong() + extraValue - advanceValue
             val periodLogs = payrollRows.filter { it.optString("technician_id") == t.id }
-            val earned = periodLogs.sumOf {
+            val unpaidLogs = periodLogs.filterNot { it.optBoolean("paid") }
+            val earned = unpaidLogs.sumOf {
                 ((it.optDouble("normal_days") + it.optDouble("holiday_days")) * it.optLong("wage_per_day_satang")).toLong() +
                     it.optLong("additional_pay_satang") - it.optLong("advance_satang")
             }
-            val alreadyPaid = periodLogs.isNotEmpty() && periodLogs.all { it.optBoolean("paid") }
+            val alreadyPaid = periodLogs.isNotEmpty() && unpaidLogs.isEmpty()
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -511,8 +512,8 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
                         adjustment = t; advance = (advanceValue / 100.0).toString(); extra = (extraValue / 100.0).toString()
                     }) { Text("เพิ่ม/แก้ไขรายการเบิกและเงินเพิ่มเติม") }
                     Divider(color = Color.DarkGray)
-                    Text("ยอดสุทธิรอบนี้: ${money(earned)} บาท • ${periodLogs.size} วันบันทึก", color = Gold)
-                    if (alreadyPaid) Text("✓ จ่ายแล้ว", color = Green)
+                    Text("ยอดค้างจ่ายรอบนี้: ${money(earned)} บาท • ${unpaidLogs.size} วัน", color = Gold)
+                    if (alreadyPaid) Text("✓ จ่ายครบแล้ว", color = Green)
                     else if (periodLogs.isNotEmpty()) TextButton(onClick = { onPay(t, bounds.first, bounds.second) }) { Text("ทำเครื่องหมายว่าจ่ายแล้ว") }
                 }
             }
