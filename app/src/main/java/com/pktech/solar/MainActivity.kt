@@ -737,33 +737,70 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
 @Composable
 private fun ColumnScope.TeamContent(techs: List<Tech>, canManage: Boolean, onAdd: () -> Unit, onEdit: (Tech) -> Unit, onDeactivate: (Tech) -> Unit) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("ทีมช่างที่ใช้งาน ${techs.size} คน", color = Color.White, fontWeight = FontWeight.Bold)
-        if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("เพิ่มทีมช่าง") }
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("สมาชิกทีมช่าง", color = Color.LightGray, fontSize = 12.sp)
+                Text("${techs.size} คน", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
+            if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(6.dp)); Text("เพิ่มทีม") }
+        }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         techs.forEach { t ->
-            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(t.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("${t.code} • ${t.role}", color = Cyan)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (t.phone.isNotBlank()) TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${t.phone}")))
-                        }) { Text("โทร ${t.phone}") }
-                        if (t.lineId.isNotBlank()) TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://line.me/R/ti/p/~${Uri.encode(t.lineId)}")))
-                        }) { Text("LINE ${t.lineId}") }
+            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFF28485D))) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color(0xFF1A4051), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(42.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Engineering, null, tint = Cyan, modifier = Modifier.size(24.dp)) }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text("${t.code} • ${if (t.role.contains("SUPERVISOR", true) || t.role == "lead") "หัวหน้าช่าง" else "ช่างติดตั้ง"}",
+                                color = Cyan, fontSize = 12.sp)
+                        }
+                        Surface(color = Color(0xFF174B3E), shape = RoundedCornerShape(50)) {
+                            Text("ใช้งาน", color = Green, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                        }
                     }
-                    Text("ค่าแรง/วัน: ${money(t.wageSatang)} บาท", color = Green)
+                    Divider(color = Color(0xFF315064))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text("ค่าแรงต่อวัน", color = Color.LightGray, fontSize = 11.sp)
+                            Text("${money(t.wageSatang)} บาท", color = Gold, fontWeight = FontWeight.Bold)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (t.phone.isNotBlank()) IconButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${t.phone}")))
+                            }) { Icon(Icons.Default.Call, "โทร", tint = Green) }
+                            if (t.lineId.isNotBlank()) IconButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://line.me/R/ti/p/~${Uri.encode(t.lineId)}")))
+                            }) { Icon(Icons.Default.Chat, "LINE", tint = Cyan) }
+                        }
+                    }
                     if (canManage) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onEdit(t) }) { Text("แก้ไข") }
-                        TextButton(onClick = { onDeactivate(t) }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFF8A80))) { Text("ปิดใช้งาน") }
+                        OutlinedButton(onClick = { onEdit(t) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Edit, null); Spacer(Modifier.width(5.dp)); Text("แก้ไข")
+                        }
+                        TextButton(onClick = { onDeactivate(t) }, modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFF8A80))) {
+                            Icon(Icons.Default.PersonOff, null); Spacer(Modifier.width(5.dp)); Text("ปิดใช้งาน")
+                        }
                     }
                 }
             }
         }
-        if (techs.isEmpty()) Text("ยังไม่มีข้อมูลทีมช่าง", color = Color.LightGray)
+        if (techs.isEmpty()) {
+            Card(Modifier.fillMaxWidth().padding(vertical = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Groups, null, tint = Cyan, modifier = Modifier.size(38.dp))
+                    Text("ยังไม่มีสมาชิกทีมช่าง", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("เพิ่มสมาชิกเพื่อเริ่มมอบหมายงานและบันทึกค่าแรง", color = Color.LightGray, fontSize = 12.sp, textAlign = TextAlign.Center)
+                }
+            }
+        }
     }
 }
 
@@ -1024,44 +1061,75 @@ private fun ColumnScope.JobsContent(
     onStatusChange: (JSONObject, String) -> Unit
 ) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("ใบงานทั้งหมด ${rows.size}", color = Color.White, fontWeight = FontWeight.Bold)
-        if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("สร้างใบงาน") }
+    val pending = rows.count { it.optString("status") == "PENDING" }
+    val active = rows.count { it.optString("status") == "IN_PROGRESS" }
+    val completed = rows.count { it.optString("status") == "COMPLETED" }
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("งานทั้งหมด", color = Color.LightGray, fontSize = 12.sp)
+                    Text("${rows.size} งาน", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+                if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("สร้างใบงาน") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("รอเริ่ม $pending", color = Gold, fontSize = 11.sp)
+                Text("กำลังทำ $active", color = Cyan, fontSize = 11.sp)
+                Text("เสร็จ $completed", color = Green, fontSize = 11.sp)
+            }
+        }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         rows.forEach { r ->
             val assigneeId = r.optString("assigned_technician_id")
             val assignee = techs.firstOrNull { it.profileId == assigneeId }?.name
-            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(r.optString("job_code"), color = Cyan)
-                    Text(r.optString("customer_name"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (r.optString("customer_phone").isNotBlank()) {
-                        TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.optString("customer_phone")}")))
-                        }) { Text("โทรหาลูกค้า: ${r.optString("customer_phone")}") }
+            val status = r.optString("status")
+            val statusColor = when (status) {
+                "COMPLETED" -> Green
+                "IN_PROGRESS" -> Cyan
+                else -> Gold
+            }
+            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFF28485D))) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.optString("job_code"), color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Surface(color = statusColor.copy(alpha = 0.14f), shape = RoundedCornerShape(50)) {
+                            Text(when (status) { "COMPLETED" -> "เสร็จแล้ว"; "IN_PROGRESS" -> "กำลังดำเนินการ"; else -> "รอดำเนินการ" },
+                                color = statusColor, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                        }
                     }
-                    Text(r.optString("site_address"), color = Color.LightGray)
-                    Text("${r.optString("job_type")} • ${r.optString("status")}", color = Green)
-                    Text("ผู้รับผิดชอบ: ${assignee ?: if (assigneeId.isBlank() || assigneeId == "null") "ยังไม่มอบหมาย" else "สมาชิกทีม"}", color = Cyan)
-                    Text("ราคา ${money(r.optLong("quoted_amount_satang"))} บาท", color = Gold)
+                    Text(r.optString("customer_name"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(r.optString("job_type"), color = Cyan, fontSize = 12.sp)
+                    if (r.optString("customer_phone").isNotBlank()) {
+                        TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.optString("customer_phone")}"))) },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                            Icon(Icons.Default.Call, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(r.optString("customer_phone"))
+                        }
+                    }
+                    if (r.optString("site_address").isNotBlank()) Row(verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Default.LocationOn, null, tint = Color.LightGray, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(r.optString("site_address"), color = Color.LightGray, fontSize = 12.sp)
+                    }
+                    Text("ผู้รับผิดชอบ: ${assignee ?: if (assigneeId.isBlank() || assigneeId == "null") "ยังไม่มอบหมาย" else "สมาชิกทีม"}",
+                        color = Color(0xFFB7C9D5), fontSize = 12.sp)
+                    Text("ราคาประเมิน ${money(r.optLong("quoted_amount_satang"))} บาท", color = Gold, fontWeight = FontWeight.Bold)
                     if (canManage) Row {
                         TextButton(onClick = { onEdit(r) }) { Text("แก้ไข") }
-                        TextButton(onClick = { onDelete(r) }) { Text("ลบ", color = Color(0xFFFF8A80)) }
+                        TextButton(onClick = { onDelete(r) }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFF8A80))) { Text("ลบ") }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (r.optString("status") == "PENDING") {
-                                TextButton(onClick = { onStatusChange(r, "IN_PROGRESS") }) { Text("รับงาน / เริ่มงาน") }
-                            }
-                            if (r.optString("status") == "IN_PROGRESS") {
-                                TextButton(onClick = { onStatusChange(r, "COMPLETED") }) { Text("ทำงานเสร็จแล้ว") }
-                            }
+                            if (status == "PENDING") Button(onClick = { onStatusChange(r, "IN_PROGRESS") }) { Text("รับงาน / เริ่มงาน") }
+                            if (status == "IN_PROGRESS") Button(onClick = { onStatusChange(r, "COMPLETED") }) { Text("ทำงานเสร็จแล้ว") }
                         }
                     }
                 }
             }
         }
-        if (rows.isEmpty()) Text("ยังไม่มีใบงานที่มอบหมายให้บัญชีนี้", color = Color.LightGray)
+        if (rows.isEmpty()) Text("ยังไม่มีใบงานที่มอบหมายให้บัญชีนี้", color = Color.LightGray,
+            modifier = Modifier.fillMaxWidth().padding(24.dp), textAlign = TextAlign.Center)
     }
 }
 
