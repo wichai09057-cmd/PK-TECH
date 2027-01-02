@@ -1012,6 +1012,44 @@ private fun ColumnScope.FinanceContent(rows: List<JSONObject>, onAdd: () -> Unit
             Text("ยอดคงเหลือ ${money(income-expense)} บาท", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
+    val monthly = rows.filter { it.optString("entry_date").length >= 7 }
+        .groupBy { it.optString("entry_date").take(7) }.toSortedMap().entries.takeLast(6)
+        .map { (month, items) -> Triple(month,
+            items.filter { it.optString("kind") == "INCOME" }.sumOf { it.optLong("amount_satang") },
+            items.filter { it.optString("kind") == "EXPENSE" }.sumOf { it.optLong("amount_satang") }) }
+    if (monthly.isEmpty()) {
+        Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Text("กราฟรายรับ–รายจ่ายจะแสดงเมื่อมีการบันทึกรายการ", color = Color.LightGray, modifier = Modifier.padding(14.dp), fontSize = 12.sp)
+        }
+    } else {
+        val maxAmount = monthly.maxOf { maxOf(it.second, it.third) }.coerceAtLeast(1L)
+        Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("กราฟรายรับ – รายจ่ายรายเดือน", color = Color.White, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("🟢 รายรับ", color = Green, fontSize = 11.sp)
+                    Text("🔴 รายจ่าย", color = Color(0xFFFF8A80), fontSize = 11.sp)
+                }
+                Row(Modifier.fillMaxWidth().height(132.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                    monthly.forEach { (month, monthIncome, monthExpense) ->
+                        Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                                    Box(Modifier.width(13.dp).height((monthIncome.toFloat() / maxAmount.toFloat() * 100f).coerceAtLeast(if (monthIncome > 0) 3f else 0f).dp).background(Green, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
+                                }
+                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+                                    Box(Modifier.width(13.dp).height((monthExpense.toFloat() / maxAmount.toFloat() * 100f).coerceAtLeast(if (monthExpense > 0) 3f else 0f).dp).background(Color(0xFFFF8A80), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(month.takeLast(2) + "/" + month.take(4).takeLast(2), color = Color.LightGray, fontSize = 9.sp)
+                        }
+                    }
+                }
+                Text("ย้อนหลังไม่เกิน 6 เดือน จากรายการที่บันทึกไว้", color = Color.LightGray, fontSize = 10.sp)
+            }
+        }
+    }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         rows.forEach { r ->
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
