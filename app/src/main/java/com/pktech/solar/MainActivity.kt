@@ -797,7 +797,7 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
         FilterChip(selected = period == "20", onClick = { onPeriod("20") }, label = { Text("รอบ 5–20 • จ่ายวันที่ 20") })
         FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบ 21–5 • จ่ายวันที่ 5") })
     }
-    Text("รอบ \${bounds.first} ถึง \${bounds.second}  |  ไม่มีคูณ 1.5 เท่า", color = Gold, fontWeight = FontWeight.Bold)
+    Text("รอบ ${bounds.first} ถึง ${bounds.second}  |  ไม่มีคูณ 1.5 เท่า", color = Gold, fontWeight = FontWeight.Bold)
     Text("แตะช่องวันที่เพื่อสลับ ✓ ทำงาน / X หยุด • แตะปุ่มเบิกเพื่อบันทึกยอดของวันนั้น", color = Color.LightGray, fontSize = 12.sp)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp)) {
@@ -806,7 +806,7 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
                 techs.forEach { t ->
                     Column(Modifier.height(90.dp).fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.Center) {
                         Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("\${money(t.wageSatang)}/วัน", color = Color.LightGray, fontSize = 11.sp)
+                        Text("${money(t.wageSatang)}/วัน", color = Color.LightGray, fontSize = 11.sp)
                     }
                 }
             }
@@ -837,7 +837,7 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
                                     modifier = Modifier.size(38.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(if (isPaid) "จ่าย" else if (present) "✓" else if (log != null) "X" else "·",
+                                        Text(if (isPaid) "จ่าย" else if (present) "✓" else "X",
                                             color = if (present) Green else Color(0xFFFFA0A0), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     }
                                 }
@@ -870,11 +870,11 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(t.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("ทำงาน $worked วัน • เบิกรวม \${money(advances)} บาท", color = Color.LightGray)
-                    Text("ยอดสุทธิรอบนี้ \${money(earned)} บาท", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("ทำงาน $worked วัน • เบิกรวม ${money(advances)} บาท", color = Color.LightGray)
+                    Text("ยอดสุทธิรอบนี้ ${money(earned)} บาท", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     if (paid) Text("✓ จ่ายครบแล้ว", color = Green)
                     else if (entries.isNotEmpty()) Button(onClick = { onPay(t, bounds.first, bounds.second) }) {
-                        Text("ยืนยันจ่ายค่าแรง \${period} นี้")
+                        Text("ยืนยันจ่ายค่าแรง ${period} นี้")
                     }
                 }
             }
@@ -882,9 +882,9 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
     }
     if (adjustment != null) {
         val target = adjustment!!
-        AlertDialog(onDismissRequest = { adjustment = null }, title = { Text("เบิก/เพิ่มเติม • \${target.first.name}") },
+        AlertDialog(onDismissRequest = { adjustment = null }, title = { Text("เบิก/เพิ่มเติม • ${target.first.name}") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("วันที่ \${target.second}")
+                Text("วันที่ ${target.second}")
                 Field("ยอดเบิก (บาท)", advance, KeyboardType.Decimal) { advance = it }
                 Field("เงินเพิ่มเติม (บาท)", extra, KeyboardType.Decimal) { extra = it }
             } },
