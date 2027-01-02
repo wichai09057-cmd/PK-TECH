@@ -477,7 +477,7 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
     OutlinedTextField(date, onDate, modifier = Modifier.fillMaxWidth(), singleLine = true)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = period == "20", onClick = { onPeriod("20") }, label = { Text("รอบจ่าย 20 (5–20)") })
-        FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบจ่าย 5 (21–4)") })
+        FilterChip(selected = period == "5", onClick = { onPeriod("5") }, label = { Text("รอบจ่าย 5 (21–5)") })
     }
     Text("ไม่มีคูณ 1.5 เท่า • วันหยุดคิดตามค่าแรงปกติ", color = Green, fontSize = 12.sp)
     val bounds = payrollBounds(date, period)
