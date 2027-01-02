@@ -114,26 +114,43 @@ private fun LoginScreen(
     }
     Box(Modifier.fillMaxSize()) {
         when (selectedBackground) {
-            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            "emerald" -> Image(painterResource(R.drawable.bg_login_emerald), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            "emerald" -> Image(painterResource(R.drawable.bg_login_emerald), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         }
-        Box(Modifier.fillMaxSize().background(Color(0x55041425)))
+        Box(Modifier.fillMaxSize().background(Color(0x66041425)))
+        Image(
+            painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.Center).size(300.dp),
+            contentScale = ContentScale.Fit,
+            alpha = 0.13f
+        )
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painterResource(R.drawable.ic_launcher_foreground), null,
-                Modifier.size(104.dp).padding(4.dp)
-            )
-            Text("PK TECH", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Box(
+                Modifier.size(116.dp).clip(RoundedCornerShape(30.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xEE123D5B), Color(0xEE07182D))))
+                    .border(2.dp, Gold.copy(alpha = 0.9f), RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painterResource(R.drawable.ic_launcher_foreground), null,
+                    Modifier.fillMaxSize().padding(7.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Spacer(Modifier.height(9.dp))
+            Text("PK TECH", color = Gold, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
             Text("ระบบบริหารงานช่างและกิจการ", color = Color.White, fontSize = 14.sp)
+            Text("SOLAR • ELECTRICAL • SERVICE", color = Color(0xFFB8DDF2), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             TextButton(onClick = { showThemeManager = true }) {
                 Icon(Icons.Default.Palette, null, tint = Gold)
                 Spacer(Modifier.width(6.dp))
@@ -142,8 +159,8 @@ private fun LoginScreen(
             Spacer(Modifier.height(10.dp))
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xF0082039))
-                    .border(1.5.dp, Cyan, RoundedCornerShape(24.dp)).padding(20.dp),
+                    .background(Brush.verticalGradient(listOf(Color(0xF20A2945), Color(0xF2081B30))))
+                    .border(1.5.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(24.dp)).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
