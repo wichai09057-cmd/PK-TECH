@@ -329,6 +329,7 @@ private fun LoginScreen(
             )
         }
     }
+    }
 }
 
 @Composable
