@@ -666,27 +666,29 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
             } catch (e: Exception) { error = e.message }
         }
     }
-    if (showAdd && module == "ใบงานติดตั้ง") JobDialog(null, onDismiss = { showAdd = false }) { customer, phone, address, type, desc, amount, status ->
+    if (showAdd && module == "ใบงานติดตั้ง" && manager) JobDialog(null, techs, onDismiss = { showAdd = false }) { customer, phone, address, type, desc, amount, status, assignedId ->
         scope.launch {
             try {
                 SupabaseApi.insert("jobs", JSONObject().put("organization_id", session.organizationId)
                     .put("job_code", "PK-${UUID.randomUUID().toString().take(8).uppercase()}")
                     .put("customer_name", customer).put("customer_phone", phone).put("site_address", address)
                     .put("job_type", type).put("description", desc).put("quoted_amount_satang", (amount * 100).toLong())
+                    .put("assigned_technician_id", if (assignedId.isBlank()) JSONObject.NULL else assignedId)
                     .put("status", status).put("created_by", session.userId), session.accessToken)
-                notice = "สร้างใบงานแล้ว"; showAdd = false; reload()
+                notice = "สร้างใบงานและมอบหมายงานแล้ว"; showAdd = false; reload()
             } catch (e: Exception) { error = e.message }
         }
     }
-    if (editRow != null && module == "ใบงานติดตั้ง") JobDialog(editRow, onDismiss = { editRow = null }) { customer, phone, address, type, desc, amount, status ->
+    if (editRow != null && module == "ใบงานติดตั้ง" && manager) JobDialog(editRow, techs, onDismiss = { editRow = null }) { customer, phone, address, type, desc, amount, status, assignedId ->
         val row = editRow!!
         scope.launch {
             try {
                 SupabaseApi.update("jobs", "id=eq.${row.optString("id")}",
                     JSONObject().put("customer_name", customer).put("customer_phone", phone).put("site_address", address)
                         .put("job_type", type).put("description", desc).put("quoted_amount_satang", (amount * 100).toLong())
+                        .put("assigned_technician_id", if (assignedId.isBlank()) JSONObject.NULL else assignedId)
                         .put("status", status), session.accessToken)
-                notice = "แก้ไขใบงานแล้ว"; editRow = null; reload()
+                notice = "แก้ไขใบงานและผู้รับผิดชอบแล้ว"; editRow = null; reload()
             } catch (e: Exception) { error = e.message }
         }
     }
