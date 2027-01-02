@@ -887,34 +887,56 @@ private fun FinanceDialog(initial: JSONObject?, onDismiss: () -> Unit,
 }
 
 @Composable
-private fun ColumnScope.JobsContent(rows: List<JSONObject>, onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit) {
+private fun ColumnScope.JobsContent(
+    rows: List<JSONObject>, techs: List<Tech>, canManage: Boolean,
+    onAdd: () -> Unit, onEdit: (JSONObject) -> Unit, onDelete: (JSONObject) -> Unit,
+    onStatusChange: (JSONObject, String) -> Unit
+) {
+    val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("ใบงานทั้งหมด ${rows.size}", color = Color.White, fontWeight = FontWeight.Bold)
-        Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("สร้างใบงาน") }
+        if (canManage) Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Text("สร้างใบงาน") }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         rows.forEach { r ->
+            val assigneeId = r.optString("assigned_technician_id")
+            val assignee = techs.firstOrNull { it.profileId == assigneeId }?.name
             Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(r.optString("job_code"), color = Cyan)
                     Text(r.optString("customer_name"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(r.optString("customer_phone"), color = Color.LightGray)
+                    if (r.optString("customer_phone").isNotBlank()) {
+                        TextButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.optString("customer_phone")}")))
+                        }) { Text("โทรหาลูกค้า: ${r.optString("customer_phone")}") }
+                    }
                     Text(r.optString("site_address"), color = Color.LightGray)
                     Text("${r.optString("job_type")} • ${r.optString("status")}", color = Green)
+                    Text("ผู้รับผิดชอบ: ${assignee ?: if (assigneeId.isBlank() || assigneeId == "null") "ยังไม่มอบหมาย" else "สมาชิกทีม"}", color = Cyan)
                     Text("ราคา ${money(r.optLong("quoted_amount_satang"))} บาท", color = Gold)
-                    Row {
+                    if (canManage) Row {
                         TextButton(onClick = { onEdit(r) }) { Text("แก้ไข") }
                         TextButton(onClick = { onDelete(r) }) { Text("ลบ", color = Color(0xFFFF8A80)) }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (r.optString("status") == "PENDING") {
+                                TextButton(onClick = { onStatusChange(r, "IN_PROGRESS") }) { Text("รับงาน / เริ่มงาน") }
+                            }
+                            if (r.optString("status") == "IN_PROGRESS") {
+                                TextButton(onClick = { onStatusChange(r, "COMPLETED") }) { Text("ทำงานเสร็จแล้ว") }
+                            }
+                        }
                     }
                 }
             }
         }
+        if (rows.isEmpty()) Text("ยังไม่มีใบงานที่มอบหมายให้บัญชีนี้", color = Color.LightGray)
     }
 }
 
 @Composable
-private fun JobDialog(initial: JSONObject?, onDismiss: () -> Unit,
-                      onSave: (String, String, String, String, String, Double, String) -> Unit) {
+private fun JobDialog(initial: JSONObject?, techs: List<Tech>, onDismiss: () -> Unit,
+                      onSave: (String, String, String, String, String, Double, String, String) -> Unit) {
     var customer by remember { mutableStateOf(initial?.optString("customer_name") ?: "") }
     var phone by remember { mutableStateOf(initial?.optString("customer_phone") ?: "") }
     var address by remember { mutableStateOf(initial?.optString("site_address") ?: "") }
@@ -922,14 +944,20 @@ private fun JobDialog(initial: JSONObject?, onDismiss: () -> Unit,
     var desc by remember { mutableStateOf(initial?.optString("description") ?: "") }
     var amount by remember { mutableStateOf(if (initial != null) (initial.optLong("quoted_amount_satang") / 100.0).toString() else "0") }
     var status by remember { mutableStateOf(initial?.optString("status") ?: "PENDING") }
+    var assigneeId by remember { mutableStateOf(initial?.optString("assigned_technician_id")?.takeIf { it.isNotBlank() && it != "null" } ?: "") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "สร้างใบงาน" else "แก้ไขใบงาน") },
-        text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        text = { Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Field("ชื่อลูกค้า", customer) { customer = it }
             Field("เบอร์โทรลูกค้า", phone) { phone = it }
             Field("สถานที่ติดตั้ง", address) { address = it }
             Field("ประเภทงาน", type) { type = it }
             Field("รายละเอียด", desc) { desc = it }
             Field("ราคาประเมิน (บาท)", amount, KeyboardType.Decimal) { amount = it }
+            Text("มอบหมายงานให้ทีมช่าง", fontWeight = FontWeight.Bold)
+            FilterChip(selected = assigneeId.isBlank(), onClick = { assigneeId = "" }, label = { Text("ยังไม่มอบหมาย") })
+            techs.filter { it.profileId != null }.forEach { t ->
+                FilterChip(selected = assigneeId == t.profileId, onClick = { assigneeId = t.profileId!! }, label = { Text(t.name) })
+            }
             Text("สถานะงาน")
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("PENDING" to "รอดำเนินการ", "IN_PROGRESS" to "กำลังทำ", "COMPLETED" to "เสร็จแล้ว").forEach { (v, label) ->
@@ -937,7 +965,7 @@ private fun JobDialog(initial: JSONObject?, onDismiss: () -> Unit,
                 }
             }
         } },
-        confirmButton = { TextButton(onClick = { val a = amount.toDoubleOrNull(); if (customer.isNotBlank() && a != null && a >= 0) onSave(customer, phone, address, type, desc, a, status) }) { Text("บันทึก") } },
+        confirmButton = { TextButton(onClick = { val a = amount.toDoubleOrNull(); if (customer.isNotBlank() && a != null && a >= 0) onSave(customer, phone, address, type, desc, a, status, assigneeId) }) { Text("บันทึก") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("ยกเลิก") } })
 }
 
