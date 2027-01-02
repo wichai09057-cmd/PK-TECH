@@ -37,6 +37,8 @@ private fun PkTechApp() {
     var selected by remember { mutableStateOf<String?>(null) }
     if (user == null) {
         LoginScreen(onLogin = { name, pass -> if (name.isNotBlank() && pass.isNotBlank()) user = name })
+    } else if (selected == "เวลาทำงานและค่าแรงช่าง") {
+        PayrollScreen(onBack = { selected = null })
     } else if (selected != null) {
         Column(Modifier.fillMaxSize().background(Color(0xFF07162B)).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
