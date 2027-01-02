@@ -1,6 +1,15 @@
 package com.pktech.solar
 
 import android.os.Bundle
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
@@ -78,9 +87,40 @@ private fun LoginScreen(
     var isRegister by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var showThemeManager by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("pktech_login_theme", android.content.Context.MODE_PRIVATE) }
+    var selectedBackground by remember { mutableStateOf(prefs.getString("selected_background", "pk_tech_bg") ?: "pk_tech_bg") }
+    val customBackgrounds = remember { mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("custom_backgrounds", emptySet()) ?: emptySet())
+    } }
+    var customBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     val scope = rememberCoroutineScope()
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val value = uri.toString()
+            if (!customBackgrounds.contains(value)) customBackgrounds.add(value)
+            prefs.edit().putStringSet("custom_backgrounds", customBackgrounds.toSet()).putString("selected_background", value).apply()
+            selectedBackground = value
+        }
+    }
+    LaunchedEffect(selectedBackground) {
+        customBitmap = if (selectedBackground.startsWith("content://")) {
+            withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(Uri.parse(selectedBackground))?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+            }
+        } else null
+    }
     Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        when (selectedBackground) {
+            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            "emerald" -> Image(painterResource(R.drawable.bg_login_emerald), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         Box(Modifier.fillMaxSize().background(Color(0x55041425)))
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
@@ -94,7 +134,12 @@ private fun LoginScreen(
             )
             Text("PK TECH", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
             Text("ระบบบริหารงานช่างและกิจการ", color = Color.White, fontSize = 14.sp)
-            Spacer(Modifier.height(18.dp))
+            TextButton(onClick = { showThemeManager = true }) {
+                Icon(Icons.Default.Palette, null, tint = Gold)
+                Spacer(Modifier.width(6.dp))
+                Text("ปรับแต่งธีมพื้นหลังหน้าล็อกอิน", color = Color.White)
+            }
+            Spacer(Modifier.height(10.dp))
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
                     .background(Color(0xF0082039))
@@ -204,7 +249,78 @@ private fun LoginScreen(
                 }
             }
         }
+        if (showThemeManager) {
+            LoginThemeManager(
+                selected = selectedBackground,
+                customBackgrounds = customBackgrounds.toList(),
+                onSelect = { value ->
+                    selectedBackground = value
+                    prefs.edit().putString("selected_background", value).apply()
+                },
+                onAddPhoto = { imagePicker.launch(arrayOf("image/*")) },
+                onDelete = { value ->
+                    customBackgrounds.remove(value)
+                    prefs.edit().putStringSet("custom_backgrounds", customBackgrounds.toSet()).apply()
+                    if (selectedBackground == value) {
+                        selectedBackground = "pk_tech_bg"
+                        prefs.edit().putString("selected_background", selectedBackground).apply()
+                    }
+                    runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(value), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                },
+                onClose = { showThemeManager = false }
+            )
+        }
     }
+}
+
+@Composable
+private fun LoginThemeManager(
+    selected: String,
+    customBackgrounds: List<String>,
+    onSelect: (String) -> Unit,
+    onAddPhoto: () -> Unit,
+    onDelete: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("จัดการธีมพื้นหลัง") },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("เลือกธีมสำเร็จรูป", fontWeight = FontWeight.Bold)
+                listOf(
+                    "pk_tech_bg" to "PK TECH • Solar Blue",
+                    "emerald" to "Emerald • เขียวพลังงาน",
+                    "violet" to "Violet • ม่วงทันสมัย",
+                    "sunset" to "Sunset • ทองและน้ำเงิน"
+                ).forEach { (id, label) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (selected == id) Color(0x2239BDF8) else Color.Transparent)
+                        .clickable { onSelect(id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected == id, onClick = { onSelect(id) })
+                        Text(label, modifier = Modifier.weight(1f))
+                        if (selected == id) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF269B20))
+                    }
+                }
+                Divider()
+                Text("รูปภาพพื้นหลังของฉัน", fontWeight = FontWeight.Bold)
+                if (customBackgrounds.isEmpty()) Text("ยังไม่มีรูปภาพที่เพิ่มเอง", color = Color.Gray, fontSize = 13.sp)
+                customBackgrounds.forEachIndexed { index, uri ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected == uri, onClick = { onSelect(uri) })
+                        Text("รูปภาพที่เพิ่ม ${index + 1}", modifier = Modifier.weight(1f))
+                        IconButton(onClick = { onDelete(uri) }) { Icon(Icons.Default.Delete, "ลบรูปภาพ", tint = Color(0xFFE57373)) }
+                    }
+                }
+                OutlinedButton(onClick = onAddPhoto, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.AddPhotoAlternate, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("เพิ่มรูปจากโทรศัพท์")
+                }
+                Text("สามารถเลือกธีมสำเร็จรูป เพิ่มรูปจากเครื่อง เลือกใช้ หรือลบรูปที่เพิ่มเองได้ การตั้งค่าจะบันทึกไว้ในเครื่องนี้", fontSize = 12.sp, color = Color.Gray)
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("เสร็จสิ้น") } }
+    )
 }
 
 @Composable
