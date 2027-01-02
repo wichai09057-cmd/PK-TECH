@@ -384,12 +384,20 @@ private fun LoginThemeManager(
 
 @Composable
 private fun HomeScreen(user: String, role: String, onOpen: (String) -> Unit, onLogout: () -> Unit) {
-    val items = listOf(
-        "ใบงานติดตั้ง" to Icons.Default.Assignment,
-        "ทีมช่าง" to Icons.Default.Groups,
-        "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule,
-        "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet
-    )
+    val items = when (role.lowercase()) {
+        "owner" -> listOf(
+            "ใบงานติดตั้ง" to Icons.Default.Assignment,
+            "ทีมช่าง" to Icons.Default.Groups,
+            "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule,
+            "รายรับรายจ่าย" to Icons.Default.AccountBalanceWallet
+        )
+        "supervisor", "lead" -> listOf(
+            "ใบงานติดตั้ง" to Icons.Default.Assignment,
+            "ทีมช่าง" to Icons.Default.Groups,
+            "เวลาทำงานและค่าแรงช่าง" to Icons.Default.Schedule
+        )
+        else -> listOf("ใบงานติดตั้ง" to Icons.Default.Assignment)
+    }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy, Color(0xFF0B253A))))
         .systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -476,6 +484,13 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
     var kind by remember { mutableStateOf("INCOME") }
     var period by remember { mutableStateOf("20") }
     val owner = session.role.equals("owner", true)
+    val manager = owner || session.role.equals("supervisor", true) || session.role.equals("lead", true)
+    val canAccess = when (module) {
+        "ใบงานติดตั้ง" -> true
+        "ทีมช่าง", "เวลาทำงานและค่าแรงช่าง" -> manager
+        "รายรับรายจ่าย" -> owner
+        else -> false
+    }
 
     fun reload() {
         scope.launch {
@@ -522,7 +537,7 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
             Text(module, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             IconButton(onClick = { reload() }) { Icon(Icons.Default.Refresh, null, tint = Cyan) }
         }
-        if (!owner && module != "ใบงานติดตั้ง") {
+        if (!canAccess) {
             Text("บัญชีนี้ไม่มีสิทธิ์เปิดส่วนนี้", color = Color(0xFFFF8A80))
         } else {
             if (error != null) Text(error!!, color = Color(0xFFFF8A80), modifier = Modifier.padding(vertical = 6.dp))
