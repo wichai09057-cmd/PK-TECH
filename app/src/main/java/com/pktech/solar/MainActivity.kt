@@ -116,13 +116,14 @@ private fun LoginScreen(
             }
         } else null
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF030B20))) {
+        // Keep the complete portrait artwork visible without stretching or cropping it.
         when (selectedBackground) {
-            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            "pk_tech_bg" -> Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            "violet" -> Image(painterResource(R.drawable.bg_login_violet), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            "sunset" -> Image(painterResource(R.drawable.bg_login_sunset), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else -> if (customBitmap != null) Image(customBitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Image(painterResource(R.drawable.pk_tech_bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         }
         Box(Modifier.fillMaxSize().background(Color(0xCC041323)))
         Column(
@@ -137,13 +138,13 @@ private fun LoginScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Box(
-                    Modifier.size(76.dp).clip(RoundedCornerShape(22.dp))
+                    Modifier.size(112.dp).clip(RoundedCornerShape(26.dp))
                         .background(Color(0xFF0A2945))
                         .border(1.5.dp, Cyan, RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(painterResource(R.drawable.ic_launcher_foreground), null,
-                        Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                        Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
