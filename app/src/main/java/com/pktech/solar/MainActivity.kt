@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import io.github.jan.supabase.auth.providers.Email
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,8 +37,26 @@ class MainActivity : ComponentActivity() {
 private fun PkTechApp() {
     var user by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var loginError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     if (user == null) {
-        LoginScreen(onLogin = { name, pass -> if (name.isNotBlank() && pass.isNotBlank()) user = name })
+        LoginScreen(
+            serverError = loginError,
+            onLogin = { name, pass ->
+                scope.launch {
+                    try {
+                        SupabaseProvider.client.auth.signInWith(Email) {
+                            email = name.trim().lowercase() + "@accounts.pktech.invalid"
+                            password = pass
+                        }
+                        loginError = null
+                        user = name.trim()
+                    } catch (_: Exception) {
+                        loginError = "เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบชื่อผู้ใช้ รหัสผ่าน และอินเทอร์เน็ต"
+                    }
+                }
+            }
+        )
     } else if (selected == "เวลาทำงานและค่าแรงช่าง") {
         PayrollScreen(onBack = { selected = null })
     } else if (selected != null) {
@@ -49,12 +69,18 @@ private fun PkTechApp() {
             Text("หน้านี้เป็นโครงสร้างเริ่มต้น ยังไม่ได้เชื่อมระบบบันทึกข้อมูลจริง", color = Color(0xFFB9D8EE))
         }
     } else {
-        HomeScreen(user!!, onOpen = { selected = it }, onLogout = { user = null })
+        HomeScreen(user!!, onOpen = { selected = it }, onLogout = {
+            scope.launch {
+                try { SupabaseProvider.client.auth.signOut() } catch (_: Exception) { }
+                user = null
+                selected = null
+            }
+        })
     }
 }
 
 @Composable
-private fun LoginScreen(onLogin: (String, String) -> Unit) {
+private fun LoginScreen(serverError: String?, onLogin: (String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
@@ -68,6 +94,7 @@ private fun LoginScreen(onLogin: (String, String) -> Unit) {
                 OutlinedTextField(name, { name = it }, label = { Text("ชื่อผู้ใช้") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(pass, { pass = it }, label = { Text("รหัสผ่าน") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { visible = !visible }) { Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) } }, visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (error) Text("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน", color = Color(0xFFFF8A80))
+                if (serverError != null) Text(serverError, color = Color(0xFFFF8A80))
                 Button(onClick = { error = name.isBlank() || pass.isBlank(); if (!error) onLogin(name.trim(), pass) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF269B20))) {
                     Icon(Icons.AutoMirrored.Filled.Login, null); Spacer(Modifier.width(8.dp)); Text("เข้าสู่ระบบ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
