@@ -19,7 +19,7 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://xvpgmfuymjpcehktzrft.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_xVXBFtvZyiAl-7XrihC_DQ_qTTZg7PR\"")
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
