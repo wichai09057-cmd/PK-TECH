@@ -502,12 +502,12 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("ค่าแรง/วัน ${money(t.wageSatang)}", color = Color.LightGray)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { onToggle(t, true) }) { Text(if (present) "✓ ทำงาน" else "ทำงาน") }
-                            OutlinedButton(onClick = { onToggle(t, false) }) { Text(if (!present) "X หยุด" else "หยุด") }
+                            OutlinedButton(enabled = log?.optBoolean("paid") != true, onClick = { onToggle(t, true) }) { Text(if (present) "✓ ทำงาน" else "ทำงาน") }
+                            OutlinedButton(enabled = log?.optBoolean("paid") != true, onClick = { onToggle(t, false) }) { Text(if (!present) "X หยุด" else "หยุด") }
                         }
                     }
                     Text("รวมวันนี้ ${money(total)} บาท  •  เบิก ${money(advanceValue)}", color = Green)
-                    TextButton(onClick = {
+                    TextButton(enabled = log?.optBoolean("paid") != true, onClick = {
                         adjustment = t; advance = (advanceValue / 100.0).toString(); extra = (extraValue / 100.0).toString()
                     }) { Text("เพิ่ม/แก้ไขรายการเบิกและเงินเพิ่มเติม") }
                     Divider(color = Color.DarkGray)
