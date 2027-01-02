@@ -882,7 +882,7 @@ private fun ColumnScope.AttendanceContent(date: String, onDate: (String) -> Unit
     }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            IconButton(onClick = { moveCycle(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "งวดก่อนหน้า", tint = Cyan) }
+            IconButton(onClick = { moveCycle(-1) }) { Icon(Icons.Default.KeyboardArrowLeft, "งวดก่อนหน้า", tint = Cyan) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("รอบจ่ายวันที่ $period", color = Gold, fontWeight = FontWeight.Bold)
                 Text("${bounds.first} ถึง ${bounds.second}", color = Color.White, fontSize = 13.sp)
