@@ -264,8 +264,11 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                 "ทีมช่าง" -> TeamContent(techs, onAdd = { showAdd = true }, onEdit = { editTech = it },
                     onDeactivate = { t -> scope.launch {
                         try {
-                            SupabaseApi.update("technicians", "id=eq.${t.id}", JSONObject().put("is_active", false), session.accessToken)
-                            notice = "ปิดใช้งาน ${t.name} แล้ว"; reload()
+                            if (t.profileId != null) {
+                            SupabaseApi.update("profiles", "id=eq.${t.profileId}", JSONObject().put("is_active", false), session.accessToken)
+                        }
+                        SupabaseApi.update("technicians", "id=eq.${t.id}", JSONObject().put("is_active", false), session.accessToken)
+                        notice = "ปิดใช้งานบัญชี ${t.name} แล้ว"; reload()
                         } catch (e: Exception) { error = e.message }
                     } })
                 "เวลาทำงานและค่าแรงช่าง" -> AttendanceContent(
@@ -280,12 +283,14 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
                     } },
                     onToggle = { t, present -> scope.launch {
                         try {
+                            val existing = rows.firstOrNull { it.optString("technician_id") == t.id }
                             val body = JSONObject().put("organization_id", session.organizationId)
                                 .put("technician_id", t.id).put("work_date", date)
                                 .put("normal_days", if (present) 1 else 0).put("holiday_days", 0)
                                 .put("wage_per_day_satang", t.wageSatang)
-                                .put("additional_pay_satang", 0).put("advance_satang", 0)
-                                .put("is_present", present).put("paid", false)
+                                .put("additional_pay_satang", existing?.optLong("additional_pay_satang") ?: 0)
+                                .put("advance_satang", existing?.optLong("advance_satang") ?: 0)
+                                .put("is_present", present).put("paid", existing?.optBoolean("paid") ?: false)
                                 .put("created_by", session.userId)
                             SupabaseApi.upsert("work_logs", "technician_id,work_date", body, session.accessToken)
                             notice = "บันทึก ${t.name} แล้ว"; reload()
@@ -331,6 +336,12 @@ private fun ModuleScreen(session: AuthSession, module: String, onBack: () -> Uni
         val t = editTech!!
         scope.launch {
             try {
+                val profileRole = if (role == "lead") "supervisor" else "technician"
+                if (t.profileId != null) {
+                    SupabaseApi.update("profiles", "id=eq.${t.profileId}",
+                        JSONObject().put("display_name", name).put("phone", phone).put("line_id", line)
+                            .put("role", profileRole), session.accessToken)
+                }
                 SupabaseApi.update("technicians", "id=eq.${t.id}",
                     JSONObject().put("full_name", name).put("phone", phone).put("line_id", line)
                         .put("role", if (role == "lead") "SUPERVISOR" else "TECHNICIAN")
