@@ -31,6 +31,13 @@ object SupabaseApi {
             result.optString("role", "technician"), result.optString("organization_id"))
     }
 
+    suspend fun registerOwner(fullName: String, phone: String, username: String, password: String): AuthSession = withContext(Dispatchers.IO) {
+        request("POST", "/functions/v1/register-owner",
+            JSONObject().put("full_name", fullName).put("phone", phone)
+                .put("username", username.trim().lowercase()).put("password", password))
+        signIn(username, password)
+    }
+
     suspend fun rows(table: String, query: String, token: String): JSONArray = withContext(Dispatchers.IO) {
         JSONArray(request("GET", "/rest/v1/$table?$query", token = token))
     }
