@@ -21,10 +21,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK (retry transient repository errors)
+      - name: Build debug and release APKs
         run: |
           for attempt in 1 2 3; do
-            if gradle assembleDebug --stacktrace; then
+            if gradle assembleDebug assembleRelease --stacktrace; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -33,7 +33,14 @@ jobs:
             fi
           done
           exit 1
-      - uses: actions/upload-artifact@v4
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PK-TECH-release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
         with:
           name: PK-TECH-debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
